@@ -173,6 +173,14 @@ input[type=range]{accent-color:var(--coral);width:130px}
 .card.expanded textarea{height:calc(100dvh - 190px);min-height:320px;font-size:16px}
 .card.expanded #genCode{max-height:30dvh}
 body.noscroll{overflow:hidden}
+.clicker.danger{animation:dangerPulse .45s ease-in-out infinite alternate}
+@keyframes dangerPulse{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.07) rotate(3deg)}}
+.clicker.frozen{filter:saturate(.25) brightness(1.15);cursor:not-allowed}
+.clickwrap{position:relative;width:fit-content;margin:0 auto}
+.warn{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);z-index:4;padding:4px 16px;border-radius:999px;border:3px solid #13213a;background:#fff;color:#13213a;font-weight:800;font-size:20px;white-space:nowrap;pointer-events:none}
+.warn.is-danger{background:#ff3b30;color:#fff}
+.warn.is-frozen{background:#bfe6ff}
+@media(prefers-reduced-motion:reduce){.clicker.danger{animation:none;outline:6px dashed #ff3b30;outline-offset:6px}}
 [hidden]{display:none!important}
 @media(max-width:820px){.play,.build{grid-template-columns:minmax(0,1fr)}textarea{min-height:420px}}
 @media(prefers-reduced-motion:reduce){.float{animation:none;opacity:0}.toast{transition:none}.clicker{transition:none}}
@@ -196,7 +204,7 @@ body.noscroll{overflow:hidden}
         <div class="score" id="score">0</div>
         <div class="unit" id="unit">points</div>
         <div class="rates"><span id="perClick">1 per click</span><span id="perSec">0 per second</span><span id="boost" class="boost" hidden></span></div>
-        <button class="clicker" id="clicker" aria-label="Click me"></button>
+        <div class="clickwrap"><button class="clicker" id="clicker" aria-label="Click me"></button><div class="warn" id="warn" hidden aria-live="assertive"></div></div>
         <div class="hand" id="hand" hidden></div>
         <div class="msg" id="msg" aria-live="polite"></div>
         <div class="minirow"><button class="mini" id="pauseBtn">Pause</button> <button class="mini" id="musicToggle">Music: off</button></div>
@@ -309,6 +317,11 @@ body.noscroll{overflow:hidden}
           <dt>unlockPrize("Crown");</dt><dd>Give a prize right now from your own code.</dd>
           <dt>game.rebirthCost = 5000;</dt><dd>Points needed to rebirth: start over, but everything earns more. Doubles each time. Use 0 to turn rebirths off.</dd>
           <dt>game.rebirthBonus = 1;</dt><dd>Each rebirth adds this much: 1 means x2, then x3, then x4...</dd>
+          <dt>game.dangerChance = 4;</dt><dd>Chance out of 100, every second, that the clicker turns dangerous. 0 turns danger off.</dd>
+          <dt>game.dangerTime = 3;  game.dangerFreeze = 5;</dt><dd>How long it stays dangerous, and how many seconds you're frozen if you click it.</dd>
+          <dt>game.dangerLose = 10;</dt><dd>Percent of your points you lose for clicking it. 0 means you only get frozen.</dd>
+          <dt>game.dangerLook = "💣";  game.dangerColor = "red";</dt><dd>What the clicker turns into and what color it glows. Also: game.dangerText = "Hot!";</dd>
+          <dt>whenTrapped(function() { ... });</dt><dd>Runs when someone clicks the danger. Also: whenDanger runs when danger starts.</dd>
           <dt>whenRebirth(function() { ... });</dt><dd>Code that runs after a rebirth. getRebirths() tells you how many.</dd>
           <dt>effect("ring");</dt><dd>Make an effect happen right now (great inside whenClicked).</dd>
           <dt>playSound("laser");</dt><dd>Play a sound right now.</dd>
@@ -417,11 +430,22 @@ game.rebirthBonus = 1;
 whenRebirth(function() {
   say("Reborn! You are now level " + getRebirths());
 });
+
+// 12. Danger! Sometimes the clicker turns red. Don't click it!
+game.dangerChance = 4;    // out of 100, checked every second
+game.dangerTime = 3;      // seconds it stays red
+game.dangerFreeze = 5;    // seconds you're frozen if you click it
+game.dangerLose = 0;      // % of your points you lose (0 = none)
+game.dangerLook = "🔥";   // what the clicker turns into
+
+whenTrapped(function() {
+  say("Ouch! Too hot!");
+});
 `;
 
 let images = readJSON('cgs-images', {});
 let state = readJSON('cgs-state', { points: 0, total: 0, owned: {}, prizes: {} });
-let game, upgrades, prizes, clickFns, secondFns, bonuses, rebirthFns, boosts = [], bugShown = 0;
+let game, upgrades, prizes, clickFns, secondFns, bonuses, rebirthFns, dangerFns, trappedFns, boosts = [], bugShown = 0;
 state.rebirths = state.rebirths || 0;
 
 function freshGame(){
@@ -429,8 +453,9 @@ function freshGame(){
            background: "#ffe9c7", buttonColor: "#ff8a3d", textColor: "#3b2412", sound: true, costGrowth: 1.15,
            clickEffect: "sparkles", effectAmount: 10, shake: false, clickSound: "pop", showNumbers: true,
            rebirthCost: 10000, rebirthBonus: 1, bonusTime: 6, miniClickers: 3, autoIcon: '👆',
+           dangerChance: 0, dangerTime: 3, dangerFreeze: 5, dangerLose: 0, dangerColor: '#ff3b30', dangerLook: '', dangerText: "Don't click!",
            chances: { common: 5, rare: 2, epic: 0.7, legendary: 0.2 } };
-  upgrades = []; prizes = []; clickFns = []; secondFns = []; bonuses = []; rebirthFns = [];
+  upgrades = []; prizes = []; clickFns = []; secondFns = []; bonuses = []; rebirthFns = []; dangerFns = []; trappedFns = [];
 }
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -470,6 +495,8 @@ const api = {
   },
   autoClick(seconds, speed){ startAuto(seconds, speed); },
   whenRebirth(fn){ if (typeof fn === 'function') rebirthFns.push(fn); },
+  whenDanger(fn){ if (typeof fn === 'function') dangerFns.push(fn); },
+  whenTrapped(fn){ if (typeof fn === 'function') trappedFns.push(fn); },
   getRebirths(){ return state.rebirths || 0; }
 };
 
@@ -518,6 +545,7 @@ function renderAll(){
   $('gameName').textContent = game.name;
   const sc = $('screen').style;
   sc.setProperty('--g-bg', game.background); sc.setProperty('--g-accent', game.buttonColor); sc.setProperty('--g-ink', game.textColor);
+  if (typeof danger !== 'undefined'){ danger = 0; frozen = 0; $('clicker').classList.remove('danger', 'frozen'); $('clicker').style.removeProperty('--g-accent'); showWarn(''); }
   $('clicker').innerHTML = icon(game.clicker);
   $('shop').innerHTML = upgrades.length ? upgrades.map((u, i) => `
     <button class="item" data-i="${i}">
@@ -738,7 +766,9 @@ const SOUNDS = {
   pop: t => osc('sine', 420 + Math.random() * 160, t, .09, .3, 900),
   coin: t => { osc('square', 988, t, .08, .1); osc('square', 1319, t + .08, .3, .1); },
   laser: t => osc('sawtooth', 1600, t, .22, .1, 180),
-  boing: t => osc('sine', 180, t, .35, .35, 620)
+  boing: t => osc('sine', 180, t, .35, .35, 620),
+  buzz: t => osc('sawtooth', 140, t, .35, .22, 55),
+  alarm: t => { osc('square', 880, t, .12, .1); osc('square', 660, t + .15, .12, .1); }
 };
 SOUNDS.drum = SOUNDS.kick;
 function sound(name, t, f){ const fn = SOUNDS[String(name).toLowerCase()]; if (fn && audio()) fn(t ?? ac.currentTime, f); }
@@ -828,6 +858,8 @@ $('mStarter').onclick = () => twice($('mStarter'), 'Starter beat', () => { music
 // ---------- Events ----------
 $('clicker').addEventListener('click', e => doClick(e.clientX, e.clientY, false));
 function doClick(px, py, isAuto){
+  if (frozen > 0){ if (!isAuto){ sfx('buzz'); nudge(); } return; }
+  if (danger > 0){ if (!isAuto) trapped(px, py); return; }
   const n = perClick(), c = clickerCenter();
   lastXY = { x: px || c.x, y: py || c.y };
   api.addPoints(n);
@@ -1099,8 +1131,50 @@ function setPaused(p){
 }
 $('pauseBtn').onclick = () => setPaused(!paused);
 $('resumeBtn').onclick = () => setPaused(false);
+// ---------- Danger: sometimes the clicker turns red. Don't click it! ----------
+let danger = 0, frozen = 0;
+function showWarn(text, kind){
+  const w = $('warn'); w.hidden = !text; w.textContent = text || ''; w.className = 'warn' + (kind ? ' is-' + kind : '');
+}
+function setClickerLook(kind){
+  const b = $('clicker');
+  b.classList.toggle('danger', kind === 'danger'); b.classList.toggle('frozen', kind === 'frozen');
+  if (kind === 'danger') b.style.setProperty('--g-accent', game.dangerColor || '#ff3b30');
+  else if (kind === 'frozen') b.style.setProperty('--g-accent', '#bfe6ff');
+  else b.style.removeProperty('--g-accent');
+  b.innerHTML = icon(kind === 'danger' && game.dangerLook ? game.dangerLook : game.clicker);
+}
+function nudge(){ const m = $('screen').parentElement; m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); }
+function startDanger(){
+  danger = Math.max(.5, Number(game.dangerTime) || 3);
+  setClickerLook('danger'); showWarn(game.dangerText || "Don't click!", 'danger'); sfx('alarm');
+  dangerFns.forEach(fn => safe(fn));
+}
+function endDanger(){ danger = 0; if (!frozen){ setClickerLook(null); showWarn(''); } }
+function trapped(px, py){
+  danger = 0;
+  frozen = Math.max(0, Number(game.dangerFreeze) || 0);
+  const lose = Math.floor(state.points * Math.max(0, Math.min(100, Number(game.dangerLose) || 0)) / 100);
+  if (lose > 0){ state.points -= lose; api.say(`Ouch! You lost ${fmt(lose)} ${game.pointsName}.`); }
+  const c = clickerCenter();
+  burst('ring', px || c.x, py || c.y); burst('confetti', c.x, c.y, 18); sfx('buzz'); nudge();
+  if (frozen > 0){ setClickerLook('frozen'); showWarn(`Frozen! ${Math.ceil(frozen)}`, 'frozen'); }
+  else { setClickerLook(null); showWarn(''); }
+  trappedFns.forEach(fn => safe(fn));
+  update();
+}
+function dangerTick(dt, newSecond){
+  if (frozen > 0){
+    frozen -= dt;
+    if (frozen <= 0){ frozen = 0; setClickerLook(null); showWarn(''); sfx('coin'); }
+    else showWarn(`Frozen! ${Math.ceil(frozen)}`, 'frozen');
+  }
+  if (danger > 0){ danger -= dt; if (danger <= 0) endDanger(); }
+  else if (newSecond && !frozen && Number(game.dangerChance) > 0 && api.randomChance(Number(game.dangerChance))) startDanger();
+}
 setInterval(() => {
   if (paused) return;
+  dangerTick(.1, (ticks + 1) % 10 === 0);
   const ps = perSecond();
   if (ps) api.addPoints(ps / 10);
   autoTick();
@@ -1253,7 +1327,7 @@ function defineGameBlocks(){
   set('c_points_name', 'points are called %1', 'pointsName', { type: 'field_input', name: 'V', text: 'cookies' }, 45);
   set('c_clicker', 'clicker looks like %1', 'clicker', { type: 'field_input', name: 'V', text: '🍪' }, 45, 'An emoji, or the name of one of your pictures');
   set('c_per_click', 'points per click %1', 'pointsPerClick', { type: 'field_number', name: 'V', value: 1, min: 0 }, 45);
-  def('c_color', Object.assign({ message0: 'color of %1 is %2', args0: [{ type: 'field_dropdown', name: 'P', options: [['background', 'background'], ['button', 'buttonColor'], ['text', 'textColor']] }, { type: 'input_value', name: 'V' }], colour: 45 }, S),
+  def('c_color', Object.assign({ message0: 'color of %1 is %2', args0: [{ type: 'field_dropdown', name: 'P', options: [['background', 'background'], ['button', 'buttonColor'], ['text', 'textColor'], ['danger', 'dangerColor']] }, { type: 'input_value', name: 'V' }], colour: 45 }, S),
     b => `game.${b.getFieldValue('P')} = ${GEN().valueToCode(b, 'V', ORD().NONE) || '"white"'};\n`);
   // Effects
   def('c_effect_set', Object.assign({ message0: 'click effect %1 with %2 pieces', args0: [{ type: 'field_dropdown', name: 'E', options: EFFECT_OPTS }, { type: 'field_number', name: 'N', value: 10, min: 1, max: 60 }], colour: 300 }, S),
@@ -1294,6 +1368,14 @@ function defineGameBlocks(){
   ev('c_when_clicked', 'when clicked', 'whenClicked');
   ev('c_every_second', 'every second', 'everySecond');
   ev('c_when_rebirth', 'when I rebirth', 'whenRebirth');
+  ev('c_when_danger', 'when danger starts', 'whenDanger');
+  ev('c_when_trapped', 'when I click the danger', 'whenTrapped');
+  def('c_danger', Object.assign({ message0: 'danger: %1 out of 100 chance each second, stays %2 seconds', args0: [{ type: 'field_number', name: 'C', value: 4, min: 0, max: 100 }, { type: 'field_number', name: 'T', value: 3, min: .5 }], colour: 0, tooltip: 'Sometimes the clicker turns dangerous. Use 0 to turn it off.' }, S),
+    b => `game.dangerChance = ${Number(b.getFieldValue('C'))};\ngame.dangerTime = ${Number(b.getFieldValue('T'))};\n`);
+  def('c_danger_penalty', Object.assign({ message0: 'clicking danger freezes you %1 seconds and loses %2 % of points', args0: [{ type: 'field_number', name: 'F', value: 5, min: 0 }, { type: 'field_number', name: 'L', value: 0, min: 0, max: 100 }], colour: 0 }, S),
+    b => `game.dangerFreeze = ${Number(b.getFieldValue('F'))};\ngame.dangerLose = ${Number(b.getFieldValue('L'))};\n`);
+  def('c_danger_look', Object.assign({ message0: 'danger clicker looks like %1 and says %2', args0: [{ type: 'field_input', name: 'V', text: '🔥' }, { type: 'field_input', name: 'T', text: "Don't click!" }], colour: 0 }, S),
+    b => `game.dangerLook = ${q(b.getFieldValue('V'))};\ngame.dangerText = ${q(b.getFieldValue('T'))};\n`);
   // Actions
   def('c_add_points', Object.assign({ message0: 'add %1 points', args0: [{ type: 'input_value', name: 'V', check: 'Number' }], colour: 330 }, S),
     b => `addPoints(${GEN().valueToCode(b, 'V', ORD().NONE) || 0});\n`);
@@ -1317,6 +1399,7 @@ const TOOLBOX = { kind: 'categoryToolbox', contents: [
   { kind: 'category', name: 'Specials', colour: '160', contents: ['c_bonus_points', 'c_bonus_boost', 'c_bonus_auto', 'c_bonus_prize', 'c_chance_set'].map(t => ({ kind: 'block', type: t })) },
   { kind: 'category', name: 'Effects', colour: '300', contents: ['c_effect_set', 'c_sound_set', 'c_minis', 'c_shake'].map(t => ({ kind: 'block', type: t })) },
   { kind: 'category', name: 'Rebirth', colour: '200', contents: [{ kind: 'block', type: 'c_rebirth' }] },
+  { kind: 'category', name: 'Danger', colour: '0', contents: [{ kind: 'block', type: 'c_danger' }, { kind: 'block', type: 'c_danger_penalty' }, { kind: 'block', type: 'c_danger_look' }, { kind: 'block', type: 'c_when_trapped' }, { kind: 'block', type: 'c_when_danger' }] },
   { kind: 'category', name: 'Events', colour: '210', contents: ['c_when_clicked', 'c_every_second', 'c_when_rebirth'].map(t => ({ kind: 'block', type: t })) },
   { kind: 'category', name: 'Actions', colour: '330', contents: [
     { kind: 'block', type: 'x_say', inputs: { V: SH.text('Nice!') } }, { kind: 'block', type: 'c_add_points', inputs: { V: SH.num(10) } },
@@ -1339,12 +1422,14 @@ function STARTER_BLOCKS(){
     B('c_prize', { NAME: 'Cookie Monster', ICON: '👾', GOAL: 1000 }), B('c_prize_secret', { NAME: 'Golden Crown', ICON: '👑' }),
     B('c_bonus_points', { R: 'common', NAME: 'Lucky Cookie', N: 25 }), B('c_bonus_boost', { R: 'rare', NAME: 'Lightning Oven', M: 3, S: 10 }),
     B('c_bonus_auto', { R: 'epic', NAME: 'Robot Hand', S: 60 }), B('c_bonus_prize', { R: 'legendary', NAME: 'Golden Crown', P: 'Golden Crown' }),
-    B('c_rebirth', { C: 5000, B: 1 })
+    B('c_rebirth', { C: 5000, B: 1 }),
+    B('c_danger', { C: 4, T: 3 }), B('c_danger_penalty', { F: 5, L: 0 }), B('c_danger_look', { V: '🔥', T: "Don't click!" })
   ]);
   const clicked = B('c_when_clicked', {}, { DO: { block: B('controls_if', {}, {
     IF0: { block: B('x_chance', { N: 5 }) },
     DO0: { block: chain([B('x_say', {}, { V: SH.text('Golden cookie! +25') }), B('c_add_points', {}, { V: SH.num(25) }), B('c_show_effect', { E: 'confetti' })]) } }) } });
-  return { blocks: { languageVersion: 0, blocks: [Object.assign(setup, { x: 20, y: 20 }), Object.assign(clicked, { x: 560, y: 20 })] } };
+  const ouch = B('c_when_trapped', {}, { DO: { block: B('x_say', {}, { V: SH.text('Ouch! Too hot!') }) } });
+  return { blocks: { languageVersion: 0, blocks: [Object.assign(setup, { x: 20, y: 20 }), Object.assign(clicked, { x: 560, y: 20 }), Object.assign(ouch, { x: 560, y: 320 })] } };
 }
 
 $('code').value = store.get('cgs-code') || EXAMPLE;
