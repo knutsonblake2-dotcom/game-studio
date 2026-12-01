@@ -43,6 +43,7 @@ h2{margin:0 0 8px;font-size:24px;line-height:1.1}
 .screen{--g-bg:#ffe9c7;--g-accent:#ff8a3d;--g-ink:#3b2412;background:var(--g-bg);color:var(--g-ink);padding:18px 16px 22px;text-align:center;position:relative}
 .score{font-size:clamp(40px,7vw,56px);font-weight:800;line-height:1}
 .unit{font-size:20px;font-weight:700}
+.alltime{font-size:15px;font-weight:700;opacity:.7;margin:-6px 0 10px;font-variant-numeric:tabular-nums}
 .rates{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 18px;font-weight:700;margin:6px 0 10px;opacity:.85}
 .clicker{width:min(72vw,300px);aspect-ratio:1;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fff9,transparent 60%),var(--g-accent);box-shadow:0 10px 0 #0003,inset 0 -10px 0 #0002;display:grid;place-items:center;padding:14%;margin:0 auto;transition:transform .08s}
 .clicker:active,.clicker.pop{transform:scale(.93)}
@@ -204,6 +205,7 @@ body.noscroll{overflow:hidden}
         <div class="score" id="score">0</div>
         <div class="unit" id="unit">points</div>
         <div class="rates"><span id="perClick">1 per click</span><span id="perSec">0 per second</span><span id="boost" class="boost" hidden></span></div>
+        <div class="alltime" id="allTime"></div>
         <div class="clickwrap"><button class="clicker" id="clicker" aria-label="Click me"></button><div class="warn" id="warn" hidden aria-live="assertive"></div></div>
         <div class="hand" id="hand" hidden></div>
         <div class="msg" id="msg" aria-live="polite"></div>
@@ -301,6 +303,7 @@ body.noscroll{overflow:hidden}
           <dt>randomChance(20)</dt><dd>True about 20 out of 100 times. Great for surprises.</dd>
           <dt>randomNumber(1, 6)</dt><dd>A random whole number from 1 to 6.</dd>
           <dt>getPoints()</dt><dd>How many points you have right now.</dd>
+          <dt>getTotal()</dt><dd>All the points you've ever earned, even ones you spent. Rebirths don't erase it.</dd>
           <dt>owns("Name")</dt><dd>How many of an upgrade you've bought.</dd>
           <dt>game.clickEffect = "confetti";</dt><dd>What bursts out when you click: "sparkles", "confetti", "stars", "hearts", "bubbles", "ring", "clicker", "none" — or any emoji or picture name!</dd>
           <dt>game.effectAmount = 12;</dt><dd>How many pieces burst out.</dd>
@@ -480,6 +483,7 @@ const api = {
   say(text){ showMsg(text); },
   addPoints(n){ n = Number(n) || 0; state.points = Math.max(0, state.points + n); if (n > 0) state.total += n; },
   getPoints(){ return Math.floor(state.points); },
+  getTotal(){ return Math.floor(state.total); },
   randomChance(pct){ return Math.random() * 100 < pct; },
   randomNumber(a, b){ a = Math.ceil(a); b = Math.floor(b); return a + Math.floor(Math.random() * (b - a + 1)); },
   owns(name){ return state.owned[name] || 0; },
@@ -568,6 +572,7 @@ function update(){
   $('unit').textContent = game.pointsName;
   $('perClick').textContent = `${fmt(perClick())} per click`;
   $('perSec').textContent = `${fmt(perSecond())} per second`;
+  $('allTime').textContent = `All-time: ${fmt(state.total)} ${game.pointsName} earned`;
   document.querySelectorAll('#shop .item').forEach(b => {
     const u = upgrades[b.dataset.i], c = costOf(u);
     b.disabled = state.points < c;
@@ -1387,6 +1392,7 @@ function defineGameBlocks(){
     b => `autoClick(${Number(b.getFieldValue('S'))});\n`);
   // Values
   def('c_points', { message0: 'my points', output: 'Number', colour: 260 }, () => ['getPoints()', ORD().FUNCTION_CALL]);
+  def('c_total', { message0: 'my all-time points', output: 'Number', colour: 260 }, () => ['getTotal()', ORD().FUNCTION_CALL]);
   def('c_rebirths', { message0: 'my rebirths', output: 'Number', colour: 260 }, () => ['getRebirths()', ORD().FUNCTION_CALL]);
   def('c_owns', { message0: 'how many %1 I own', args0: [{ type: 'field_input', name: 'N', text: 'Grandma Baker' }], output: 'Number', colour: 260 },
     b => [`owns(${q(b.getFieldValue('N'))})`, ORD().FUNCTION_CALL]);
@@ -1406,7 +1412,7 @@ const TOOLBOX = { kind: 'categoryToolbox', contents: [
     { kind: 'block', type: 'x_sound' }, { kind: 'block', type: 'c_show_effect' }, { kind: 'block', type: 'c_unlock' }, { kind: 'block', type: 'c_auto' }] },
   { kind: 'category', name: 'Logic', colour: '210', contents: [{ kind: 'block', type: 'controls_if' }, { kind: 'block', type: 'logic_compare' }, { kind: 'block', type: 'logic_operation' }, { kind: 'block', type: 'x_chance' }] },
   { kind: 'category', name: 'Numbers', colour: '260', contents: [{ kind: 'block', type: 'math_number' }, { kind: 'block', type: 'math_arithmetic' },
-    { kind: 'block', type: 'c_points' }, { kind: 'block', type: 'c_rebirths' }, { kind: 'block', type: 'c_owns' }, { kind: 'block', type: 'x_random' }] },
+    { kind: 'block', type: 'c_points' }, { kind: 'block', type: 'c_total' }, { kind: 'block', type: 'c_rebirths' }, { kind: 'block', type: 'c_owns' }, { kind: 'block', type: 'x_random' }] },
   { kind: 'category', name: 'Words', colour: '160', contents: [{ kind: 'block', type: 'text' }, { kind: 'block', type: 'text_join' }, { kind: 'block', type: 'x_color' }] }
 ] };
 function STARTER_BLOCKS(){
