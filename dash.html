@@ -304,6 +304,7 @@ game.sky2 = "#c9f0ff";</dt><dd>Sky colors, top and bottom. Also groundColor, blo
           <dt>playSound("coin");</dt><dd>"jump", "crash", "coin", "pop", "laser", "boing", "kick", "snare", "clap", "hat".</dd>
           <dt>getCoins()  getAttempts()  getProgress()</dt><dd>Coins this run, tries so far, and how far you got (0 to 100).</dd>
           <dt>randomChance(20)  randomNumber(1, 6)</dt><dd>Random surprises: true 20 out of 100 times, or a random number.</dd>
+          <dt>game.skyPulse = true;</dt><dd>The sky flashes on every kick drum in your soundtrack.</dd>
           <dt>game.music = false;</dt><dd>Turn off the soundtrack from the Music tab.</dd>
         </dl>
       </div>
@@ -340,7 +341,7 @@ game.sky2 = "#c9f0ff";</dt><dd>Sky colors, top and bottom. Also groundColor, blo
         <button class="btn" id="mStarter">Starter beat</button>
         <button class="btn" id="mClear">Clear</button>
       </div>
-      <p class="hint">Tap squares to turn sounds on. It loops while you play, restarts with every attempt, and the sky pulses on each kick drum.</p>
+      <p class="hint">Tap squares to turn sounds on. It loops while you play and restarts with every attempt. Add game.skyPulse = true; to your code to make the sky flash on each kick drum.</p>
       <div class="scroll"><div class="grid" id="grid"></div></div>
     </div>
   </section>
@@ -769,7 +770,7 @@ function draw(){
   // sky
   const gr = cx.createLinearGradient(0, 0, 0, Hpx); gr.addColorStop(0, game.sky); gr.addColorStop(1, game.sky2);
   cx.fillStyle = gr; cx.fillRect(0, 0, Wpx, Hpx);
-  if (pulse > 0){ cx.fillStyle = `rgba(255,255,255,${pulse * .22})`; cx.fillRect(0, 0, Wpx, Hpx); }
+  if (pulse > 0 && game.skyPulse){ cx.fillStyle = `rgba(255,255,255,${pulse * .15})`; cx.fillRect(0, 0, Wpx, Hpx); }
   // parallax hills
   cx.fillStyle = 'rgba(255,255,255,.22)';
   for (let i = -1; i < 8; i++){ const hx = ((i * 260 - camX * T * .25) % (260 * 8) + 260 * 8) % (260 * 8) - 260; cx.beginPath(); cx.arc(hx, Hpx * .95, 150 + (i % 3) * 40, Math.PI, 0); cx.fill(); }
