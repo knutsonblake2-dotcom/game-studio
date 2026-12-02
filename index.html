@@ -40,6 +40,18 @@ h1{margin:0;font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight:800;text
 </style>
 </head>
 <body>
+<div id="timeGate" role="dialog" aria-modal="true" aria-labelledby="tgTitle" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:20px;background:rgba(19,33,58,.94);font-family:'Baloo 2',ui-rounded,system-ui,sans-serif">
+  <form id="tgForm" style="width:min(460px,100%);background:#fffdf4;color:#13213a;border:4px solid #0c0826;border-radius:24px;box-shadow:0 8px 0 #0c0826;padding:26px 24px 22px;text-align:center">
+    <div style="font-size:44px;line-height:1">⏰</div>
+    <h2 id="tgTitle" style="margin:8px 0 6px;font-size:28px;line-height:1.1">Are you using this at an appropriate time?</h2>
+    <p style="margin:0 0 14px;font-size:16px;color:#4d5a75">Type your answer to keep going.</p>
+    <input id="tgInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="Type here"
+      style="width:100%;min-height:52px;border:3px solid #13213a;border-radius:14px;padding:0 14px;font:700 20px 'Baloo 2',ui-rounded,system-ui,sans-serif;text-align:center;background:#fff;color:#13213a">
+    <p id="tgMsg" aria-live="polite" style="min-height:26px;margin:10px 0 6px;font-weight:700;font-size:17px"></p>
+    <button type="submit" style="min-height:50px;padding:0 28px;border:3px solid #13213a;border-radius:14px;background:#2ec4b6;color:#0c1c33;font:800 19px 'Baloo 2',ui-rounded,system-ui,sans-serif;box-shadow:0 4px 0 #13213a;cursor:pointer">Continue</button>
+  </form>
+</div>
+
 <main>
   <h1>Game Studio</h1>
   <p class="sub">Pick a game to play, change and make your own.</p>
@@ -80,5 +92,29 @@ h1{margin:0;font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight:800;text
   </div>
   <p class="note">Your games save on this device. Use "Download my game" in each game's Build tab to keep a copy.</p>
 </main>
+<script>
+// "Are you using this at an appropriate time?" check, once per visit (per browser tab session)
+(() => {
+  const gate = document.getElementById('timeGate'); if (!gate) return;
+  let ok = false; try { ok = sessionStorage.getItem('gs-time-ok') === '1'; } catch(e){}
+  if (ok){ gate.remove(); return; }
+  document.documentElement.style.overflow = 'hidden';
+  const input = document.getElementById('tgInput'), msg = document.getElementById('tgMsg');
+  setTimeout(() => input.focus(), 50);
+  const YES = /^(y+e*s+|y+a+s+|y+e+a+h*|y+a+h*|y+e+p+|y+u+p+|y|ye|sure|ok|okay|k|kk|of course|ofc|absolutely|definitely|totally|correct|right|affirmative|true|yes please|uh huh|uhhuh|mhm|si|oui|ja|hai|i am|im|it is|yes i am|yes it is|yeah i am|yep i am|of course i am)$/;
+  const NO = /\b(no+|nope|nah|not|nay|never)\b/;
+  document.getElementById('tgForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const a = input.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (NO.test(a)){ msg.style.color = '#b8325f'; msg.textContent = "OK! Come back when it's a good time 👋"; input.value = ''; return; }
+    if (YES.test(a) || /^(yes|yeah|yep|yup|sure|of course|absolutely) /.test(a)){
+      try { sessionStorage.setItem('gs-time-ok', '1'); } catch(e){}
+      document.documentElement.style.overflow = ''; gate.remove(); return;
+    }
+    msg.style.color = '#13213a'; msg.textContent = a ? 'Type yes to keep going.' : 'Type your answer first.';
+    input.select();
+  });
+})();
+</script>
 </body>
 </html>

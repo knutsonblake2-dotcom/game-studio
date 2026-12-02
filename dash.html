@@ -108,34 +108,82 @@ code,.cheat dt{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14p
 .modes button[aria-pressed=true]{background:var(--line);color:#fff}
 .headrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
 .headrow h2{margin:0 0 12px}
-#blocklyDiv{height:620px;width:100%;border:3px solid var(--line);border-radius:16px;overflow:hidden;background:#f6f9ff}
+#blocklyDiv{height:max(360px,min(620px,calc(100dvh - 300px)));width:100%;border:3px solid var(--line);border-radius:16px;overflow:hidden;background:#f6f9ff}
 #genCode{margin:12px 0 0;max-height:320px;overflow:auto;background:var(--code-bg);color:var(--code-ink);border-radius:14px;padding:12px 14px;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;white-space:pre}
 .blocklyToolboxCategory{min-height:40px}
-@media(max-width:820px){#blocklyDiv{height:520px}}
+@media(max-width:820px){#blocklyDiv{height:max(360px,min(520px,calc(100dvh - 300px)))}}
 .edbtns{display:flex;gap:8px;align-items:center;margin:0 0 12px}
 .edbtns .modes{margin:0}
 .card.expanded{position:fixed;inset:0;z-index:50;border-radius:0;border-width:0;box-shadow:none;margin:0;overflow:auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
-.card.expanded #blocklyDiv{height:calc(100dvh - 190px);min-height:320px}
-.card.expanded textarea{height:calc(100dvh - 190px);min-height:320px;font-size:16px}
+.card.expanded #blocklyDiv{height:calc(100dvh - 250px);min-height:300px}
+.card.expanded textarea{height:calc(100dvh - 250px);min-height:320px;font-size:16px}
 .card.expanded #genCode{max-height:30dvh}
 body.noscroll{overflow:hidden}
+.quests h2{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.quests h2 small{font-size:15px;font-weight:700;opacity:.75}
+.qbar{height:12px;border-radius:999px;background:light-dark(#e7e2cf,#3a3170);overflow:hidden;margin:2px 0 10px}
+.qbar i{display:block;height:100%;width:0;background:var(--qc,#2ec4b6);transition:width .4s}
+.qlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.qlist li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;font-weight:700;line-height:1.25}
+.qlist li small{display:block;font-weight:500;font-size:14px;opacity:.7;margin-top:2px}
+.qlist li.done{opacity:.55}
+.qmark{width:24px;height:24px;border-radius:8px;border:3px solid var(--line);display:grid;place-items:center;font-size:15px;font-weight:800}
+.qlist li.done .qmark{background:var(--qc,#2ec4b6);color:#0c1c33}
+.qfoot{margin-top:10px;display:flex;justify-content:flex-end}
+.qfoot .btn{min-height:40px;font-size:15px}
+.bbreak{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--sunny,#ffd23f);color:#13213a;border:3px solid var(--line);border-radius:18px;box-shadow:0 5px 0 var(--line);padding:12px 16px;margin-bottom:16px}
+.bbreak b{font-size:22px;line-height:1.1}
+.bbreak span{flex:1 1 220px;font-weight:700}
+.lp .mhead{margin-bottom:4px}
+.palette{display:flex;flex-wrap:wrap;gap:6px;padding:4px 2px 10px;margin-bottom:6px}
+.tool{flex:none;display:grid;justify-items:center;gap:2px;width:72px;padding:6px 4px;border:3px solid var(--line);border-radius:14px;background:var(--card);font-size:12px;font-weight:700;line-height:1.1;text-align:center}
+.tool canvas{width:40px;height:40px}
+.tool[aria-pressed=true]{background:var(--sun);box-shadow:0 0 0 3px var(--pink)}
+.lpwrap{position:relative;overflow-x:auto;overflow-y:hidden;border:3px solid var(--line);border-radius:14px;background:#c9f0ff;-webkit-overflow-scrolling:touch}
+.lpspacer{position:relative}
+.lpwrap canvas{position:absolute;top:0;left:0;touch-action:none;display:block;cursor:crosshair}
+.rewards{margin-top:14px;padding-top:12px;border-top:3px dashed light-dark(#e2dcc6,#3a3170)}
+.rewards h3{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;gap:8px}
+.rewards h3 small{font-size:14px;opacity:.75}
+.rw{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:start;margin-bottom:8px;font-weight:700;line-height:1.25}
+.rw .rwi{font-size:24px;line-height:1.2;text-align:center}
+.rw small{display:block;font-weight:500;font-size:14px;opacity:.75}
+.rw code{font-size:13px;background:var(--code-bg);color:var(--code-ink);padding:1px 6px;border-radius:6px}
+.rw.locked{opacity:.55}
+.rank{display:inline-block;margin-left:8px;padding:0 10px;border-radius:999px;background:#ffd23f;color:#13213a;font-size:14px;vertical-align:middle;border:2px solid #13213a}
+.runprompt{background:#ff9ec0}
 [hidden]{display:none!important}
 @media(max-width:820px){.build{grid-template-columns:minmax(0,1fr)}textarea{min-height:460px}.controls .tip{margin-left:0}}
 @media(prefers-reduced-motion:reduce){.cell{transition:none}}
 </style>
 </head>
 <body>
+<div id="timeGate" role="dialog" aria-modal="true" aria-labelledby="tgTitle" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:20px;background:rgba(19,33,58,.94);font-family:'Baloo 2',ui-rounded,system-ui,sans-serif">
+  <form id="tgForm" style="width:min(460px,100%);background:#fffdf4;color:#13213a;border:4px solid #0c0826;border-radius:24px;box-shadow:0 8px 0 #0c0826;padding:26px 24px 22px;text-align:center">
+    <div style="font-size:44px;line-height:1">⏰</div>
+    <h2 id="tgTitle" style="margin:8px 0 6px;font-size:28px;line-height:1.1">Are you using this at an appropriate time?</h2>
+    <p style="margin:0 0 14px;font-size:16px;color:#4d5a75">Type your answer to keep going.</p>
+    <input id="tgInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="Type here"
+      style="width:100%;min-height:52px;border:3px solid #13213a;border-radius:14px;padding:0 14px;font:700 20px 'Baloo 2',ui-rounded,system-ui,sans-serif;text-align:center;background:#fff;color:#13213a">
+    <p id="tgMsg" aria-live="polite" style="min-height:26px;margin:10px 0 6px;font-weight:700;font-size:17px"></p>
+    <button type="submit" style="min-height:50px;padding:0 28px;border:3px solid #13213a;border-radius:14px;background:#2ec4b6;color:#0c1c33;font:800 19px 'Baloo 2',ui-rounded,system-ui,sans-serif;box-shadow:0 4px 0 #13213a;cursor:pointer">Continue</button>
+  </form>
+</div>
+
 <header>
   <div class="brand"><a class="home" href="./">All games</a><h1>Dash Game Studio</h1></div>
   <nav class="tabs" role="tablist">
     <button class="tab" id="tab-play" role="tab" aria-selected="true">Play</button>
     <button class="tab" id="tab-build" role="tab" aria-selected="false">Build</button>
+    <button class="tab" id="tab-level" role="tab" aria-selected="false">Level</button>
     <button class="tab" id="tab-music" role="tab" aria-selected="false">Music</button>
   </nav>
 </header>
 
 <main>
   <section id="play">
+    <div class="bbreak runprompt" id="runPrompt" hidden role="alert"><b>Not run yet!</b><span>You changed your game but didn't run it yet, so you're playing the old version.</span><button class="btn go" id="rpRun">Run my code</button><button class="btn" id="rpLater">Not now</button></div>
+    <div class="bbreak" id="builderBreak" hidden role="status"><b>Builder break!</b><span id="bbText"></span><button class="btn go" id="bbGo">Go build</button><button class="btn" id="bbLater">Keep playing</button></div>
     <div class="card console">
       <div class="marquee"><b id="gameName">My Dash Game</b><span id="bestLine">Best: 0%</span></div>
       <div class="stage"><canvas id="cv" aria-label="Game screen. Tap or press space to jump."></canvas></div>
@@ -147,6 +195,8 @@ body.noscroll{overflow:hidden}
         <span class="tip">Tap, click, or press space to jump. Hold to keep jumping. P pauses.</span>
       </div>
     </div>
+    <div style="height:20px"></div>
+    <div class="card quests"><h2>Builder quests <small id="qCount"></small></h2><div class="qbar"><i id="qBar"></i></div><ul class="qlist" id="qList"></ul><div class="rewards"><h3>Rewards <small id="rankName"></small></h3><div id="rwList"></div></div><div class="qfoot"><button class="btn" id="qResetBtn">Reset quests</button></div></div>
   </section>
 
   <section id="build" class="build" hidden>
@@ -168,6 +218,7 @@ body.noscroll{overflow:hidden}
       <div class="row">
         <button class="btn go" id="run">Run my code</button>
         <button class="btn" id="example">Start over with example</button>
+        <button class="btn" id="blank">Start blank</button>
       </div>
       <div class="err" id="err" role="alert"></div>
       <p class="ok" id="ok"></p>
@@ -241,7 +292,8 @@ body.noscroll{overflow:hidden}
 game.sky2 = "#c9f0ff";</dt><dd>Sky colors, top and bottom. Also groundColor, blockColor, spikeColor.</dd>
           <dt>game.trail = "#ffffff";</dt><dd>Color of the trail behind you. Use "none" to hide it.</dd>
           <dt>game.crashColor = "#ffd23f";</dt><dd>Color of the splat when you crash.</dd>
-          <dt>level(` ... `);</dt><dd>Draw your level with letters. The bottom line is the ground. See "Level letters".</dd>
+          <dt>game.hat = "🎩";</dt><dd>A hat for your player. A Builder quest reward!</dd>
+          <dt>level(` ... `);</dt><dd>Draw your level with letters. The bottom line is the ground. See "Level letters". Or draw it with taps on the Level tab!</dd>
           <dt>addTile("L", "🔥", "deadly");</dt><dd>Make your own tile. Look can be an emoji, picture name or color. Types: "solid", "deadly", "coin", "bounce", "decoration".</dd>
           <dt>whenJump(function() { ... });</dt><dd>Runs every jump. Also: whenCrash, whenCoin, whenFinish, everySecond.</dd>
           <dt>say("Nice!");</dt><dd>Shows a message on the screen.</dd>
@@ -250,6 +302,26 @@ game.sky2 = "#c9f0ff";</dt><dd>Sky colors, top and bottom. Also groundColor, blo
           <dt>randomChance(20)  randomNumber(1, 6)</dt><dd>Random surprises: true 20 out of 100 times, or a random number.</dd>
           <dt>game.music = false;</dt><dd>Turn off the soundtrack from the Music tab.</dd>
         </dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="level" hidden>
+    <div class="card lp">
+      <div class="mhead">
+        <h2>Level painter</h2>
+        <button class="btn go" id="lpTest">Save and test</button>
+        <button class="btn" id="lpUndo">Undo</button>
+        <label class="ctl">Zoom <input type="range" id="lpZoom" min="22" max="56" value="36"></label>
+      </div>
+      <p class="hint">Pick a tile, then tap or drag on the grid. Pick ✋ Move to slide along your level. The bottom row is the ground. <b id="lpStatus"></b></p>
+      <div class="palette" id="lpPal"></div>
+      <div class="lpwrap" id="lpWrap"><div class="lpspacer" id="lpSpacer"><canvas id="lpCan" aria-label="Level grid. Tap squares to place the chosen tile."></canvas></div></div>
+      <div class="row">
+        <button class="btn" id="lpLeft">◀ Scroll</button><button class="btn" id="lpRight">Scroll ▶</button>
+        <button class="btn" id="lpLonger">Make longer</button><button class="btn" id="lpShorter">Make shorter</button>
+        <button class="btn" id="lpTaller">Add a row on top</button><button class="btn" id="lpLower">Remove top row</button>
+        <button class="btn" id="lpClear">Clear level</button>
       </div>
     </div>
   </section>
@@ -488,13 +560,15 @@ function onEvent(name, data){
   else if (name === 'checkpoint'){ if (practice) setCheckpoint(); }
   else if (name === 'crash'){
     sfx(game.crashSound); shake = .35; const cc = game.crashColor || colorOf(game.player);
-    sparkle(run.x + .5, run.y + .5, cc, 26, 9); sparkle(run.x + .5, run.y + .5, '#ffffff', 10, 7);
+    if (cc === 'rainbow' && unlocked('splat')) for (let i = 0; i < 6; i++) sparkle(run.x + .5, run.y + .5, `hsl(${i * 60} 95% 60%)`, 7, 10);
+    else { if (cc === 'rainbow') lockedNote('splat'); sparkle(run.x + .5, run.y + .5, cc === 'rainbow' ? '#ffd23f' : cc, 26, 9); } sparkle(run.x + .5, run.y + .5, '#ffffff', 10, 7);
     deadTimer = .75; hooks.crash.forEach(safe);
   }
   else if (name === 'finish'){
     sfx('coin'); prizeTune(); for (let i = 0; i < 6; i++) sparkle(run.x + .5, run.y + 1 + i * .5, ['#ff4f8b','#ffd23f','#2ec4b6','#8f6bff'][i % 4], 16, 10);
     record(100); winInfo = { attempts, coins: run.coins.size }; mode = 'won'; stopMusic();
     hooks.finish.forEach(safe);
+    if (typeof markQuest === 'function' && levelChanged()) markQuest('beat');
   }
 }
 function setCheckpoint(){ cp = { x: run.x, y: run.y, gs: run.gs, mode: run.mode, speedMult: run.speedMult, coins: [...run.coins], used: [...run.used] }; sparkle(run.x + .5, run.y + .5, '#2ec4b6', 10); }
@@ -569,6 +643,7 @@ function safe(fn){
 }
 function runCode(){
   const src = currentSource();
+  lastRunSrc = src; if ($('runPrompt')) $('runPrompt').hidden = true;
   freshGame();
   let okRun = true;
   try {
@@ -581,14 +656,15 @@ function runCode(){
   parseLevel(levelText ?? DEFAULT_LEVEL);
   if (okRun) $('ok').textContent = `Code ran! Your level is ${LW} squares long with ${totalCoins} coins.`; else $('ok').textContent = '';
   document.title = game.name || 'Dash Game Studio';
-  $('gameName').textContent = game.name;
+  $('gameName').textContent = game.name; if (typeof showRankBadge === 'function' && typeof QUESTS !== 'undefined') showRankBadge();
   musicOn = game.music !== false && $('musicToggle').getAttribute('aria-pressed') === 'true';
   fullRestart();
+  if (typeof queueQuestCheck === 'function') queueQuestCheck();
   return okRun;
 }
 
 // ---------- Drawing ----------
-const cv = $('cv'), cx = cv.getContext('2d');
+const cv = $('cv'); let cx = cv.getContext('2d');
 const imgCache = {};
 function pictureFor(look){
   const key = String(look ?? '').trim().toLowerCase();
@@ -705,7 +781,8 @@ function draw(){
   if (practice && cp){ cx.fillStyle = '#2ec4b6'; cx.beginPath(); const px0 = sx(cp.x + .5), py0 = sy(cp.y) + T / 2; cx.moveTo(px0, py0 - T * .3); cx.lineTo(px0 + T * .2, py0); cx.lineTo(px0, py0 + T * .3); cx.lineTo(px0 - T * .2, py0); cx.fill(); }
   // trail
   if (game.trail !== 'none'){
-    trail.forEach((p, i) => { cx.globalAlpha = (i / trail.length) * .45; cx.fillStyle = game.trail; const z = T * .5 * (i / trail.length); cx.fillRect(sx(p.x + .5) - z / 2, sy(p.y) + T / 2 - z / 2, z, z); });
+    const rb = game.trail === 'rainbow' && unlocked('rainbow'); if (game.trail === 'rainbow' && !rb) lockedNote('rainbow');
+    trail.forEach((p, i) => { cx.globalAlpha = (i / trail.length) * (rb ? .8 : .45); cx.fillStyle = rb ? `hsl(${(perfNow / 4 + i * 26) % 360} 95% 60%)` : game.trail; const z = T * .5 * (i / trail.length); cx.fillRect(sx(p.x + .5) - z / 2, sy(p.y) + T / 2 - z / 2, z, z); });
     cx.globalAlpha = 1;
   }
   // player
@@ -716,6 +793,10 @@ function draw(){
       cx.restore();
       drawLook(game.player, sx(run.x) + T * .15, sy(run.y) - T * .05, T * .7, run.rot);
     } else drawLook(game.player, sx(run.x), sy(run.y), T, run.rot);
+    if (game.hat){
+      if (unlocked('hat')) drawLook(game.hat, sx(run.x) + T * .15 * (run.mode === 'fly' ? 1 : 0), sy(run.y) - T * .62 * run.gs + (run.gs < 0 ? T * 1.24 : 0), T * .7, run.gs < 0 ? Math.PI : 0);
+      else lockedNote('hat');
+    }
   }
   // particles
   particles.forEach(p => { cx.globalAlpha = Math.max(0, p.life / p.max); cx.fillStyle = p.color; const z = p.size * T; cx.fillRect(sx(p.x) - z / 2, sy(p.y) + T / 2 - z / 2, z, z); });
@@ -850,6 +931,7 @@ const SOUNDS = {
   chip: (t, f) => osc('square', f, t, .18, .1),
   soft: (t, f) => osc('sine', f, t, .55, .35),
   pop: t => osc('sine', 420 + Math.random() * 160, t, .09, .3, 900),
+  fanfare: t => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => osc('square', f, t + i * .11, i === 5 ? .5 : .14, .09)),
   jump: t => osc('square', 300, t, .12, .07, 620),
   crash: t => { noise(t, .4, .6, 'lowpass', 900); osc('sawtooth', 220, t, .3, .12, 50); },
   coin: t => { osc('square', 988, t, .08, .1); osc('square', 1319, t + .08, .3, .1); },
@@ -857,7 +939,7 @@ const SOUNDS = {
   boing: t => osc('sine', 180, t, .35, .35, 620)
 };
 function sound(name, t, f){ const fn = SOUNDS[String(name).toLowerCase()]; if (fn && audio()) fn(t ?? ac.currentTime, f); }
-function sfx(name){ if (!name || name === 'none') return; sound(name); }
+function sfx(name){ if (!name || name === 'none') return; if (String(name).toLowerCase() === 'fanfare' && typeof unlocked === 'function' && !unlocked('master')){ lockedNote('master'); name = 'coin'; } sound(name); }
 function prizeTune(){ if (!audio()) return; [523, 659, 784, 1047].forEach((f, i) => sound('bell', ac.currentTime + i * .1, f)); }
 
 // ---------- Soundtrack grid ----------
@@ -934,10 +1016,11 @@ $('mStarter').onclick = () => twice($('mStarter'), 'Starter beat', () => { music
 
 // ---------- Tabs and code buttons ----------
 function show(view){
-  ['play', 'build', 'music'].forEach(v => { $(v).hidden = v !== view; $('tab-' + v).setAttribute('aria-selected', v === view); });
+  ['play', 'build', 'level', 'music'].forEach(v => { $(v).hidden = v !== view; $('tab-' + v).setAttribute('aria-selected', v === view); });
+  if (view === 'level' && window.__openPainter) window.__openPainter();
   if (view !== 'play' && mode === 'playing') setPaused(true);
 }
-['play', 'build', 'music'].forEach(v => $('tab-' + v).onclick = () => show(v));
+['play', 'build', 'level', 'music'].forEach(v => $('tab-' + v).onclick = () => show(v));
 $('run').onclick = () => { if (runCode()) setTimeout(() => show('play'), 500); };
 $('example').onclick = () => twice($('example'), 'Start over with example', () => { $('code').value = EXAMPLE_CODE; runCode(); });
 $('code').addEventListener('input', () => store.set('dgs-code', $('code').value));
@@ -1144,7 +1227,7 @@ const GEN = () => Blockly.JavaScript;
 const COLORS = [['🟥 red', '#ff3b30'], ['🟧 orange', '#ff9500'], ['🟨 gold', '#ffd23f'], ['🟩 green', '#34c759'], ['🌊 teal', '#2ec4b6'],
   ['🩵 sky blue', '#5ec8ff'], ['🟦 blue', '#2f6bff'], ['🟪 purple', '#8f6bff'], ['🩷 pink', '#ff4f8b'], ['🟫 brown', '#8b5a2b'],
   ['⬜ white', '#ffffff'], ['⬛ black', '#13213a'], ['🍑 peach', '#ffe9c7'], ['🌙 night', '#1b1440']];
-const SOUNDS_LIST = [['pop', 'pop'], ['coin', 'coin'], ['laser', 'laser'], ['boing', 'boing'], ['kick drum', 'kick'], ['snare', 'snare'], ['clap', 'clap'], ['hi-hat', 'hat']];
+const SOUNDS_LIST = [['pop', 'pop'], ['🎺 fanfare (reward)', 'fanfare'], ['coin', 'coin'], ['laser', 'laser'], ['boing', 'boing'], ['kick drum', 'kick'], ['snare', 'snare'], ['clap', 'clap'], ['hi-hat', 'hat']];
 
 function loadScript(src){
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { s.remove(); rej(); }; document.head.appendChild(s); });
@@ -1278,6 +1361,9 @@ function defineGameBlocks(){
   set('d_jump', 'jump height %1 squares', 'jumpHeight', { type: 'field_number', name: 'V', value: 2.2, min: .3, max: 8, precision: .1 }, 45);
   set('d_gravity', 'gravity %1', 'gravity', { type: 'field_number', name: 'V', value: 1, min: .2, max: 4, precision: .1 }, 45);
   set('d_music', 'play music %1', 'music', { type: 'field_checkbox', name: 'V', checked: true }, 45);
+  set('d_hat', 'player wears hat %1 (reward)', 'hat', { type: 'field_input', name: 'V', text: '🎩' }, 45);
+  def('d_rainbow', Object.assign({ message0: 'make the %1 rainbow (reward)', args0: [{ type: 'field_dropdown', name: 'P', options: [['trail', 'trail'], ['crash splat', 'crashColor']] }], colour: 45 }, S),
+    b => `game.${b.getFieldValue('P')} = "rainbow";\n`);
   def('d_color', Object.assign({ message0: 'color of %1 is %2', args0: [{ type: 'field_dropdown', name: 'P', options: [['sky top', 'sky'], ['sky bottom', 'sky2'], ['ground', 'groundColor'], ['block', 'blockColor'], ['spike', 'spikeColor'], ['trail', 'trail'], ['crash splat', 'crashColor']] }, { type: 'input_value', name: 'V' }], colour: 45 }, S),
     b => `game.${b.getFieldValue('P')} = ${GEN().valueToCode(b, 'V', ORD().NONE) || '"white"'};\n`);
   def('d_tile', Object.assign({ message0: 'new tile %1 looks like %2 is %3', args0: [{ type: 'field_input', name: 'L', text: 'L' }, { type: 'field_input', name: 'LOOK', text: '🔥' }, { type: 'field_dropdown', name: 'T', options: TILE_TYPES }], colour: 20, tooltip: 'Make your own level letter' }, S),
@@ -1307,7 +1393,7 @@ function defineGameBlocks(){
   def('d_progress', { message0: 'my progress %', output: 'Number', colour: 260 }, () => ['getProgress()', ORD().FUNCTION_CALL]);
 }
 const TOOLBOX = { kind: 'categoryToolbox', contents: [
-  { kind: 'category', name: 'Game', colour: '45', contents: ['d_name', 'd_player', 'd_speed', 'd_jump', 'd_gravity', 'd_music'].map(t => ({ kind: 'block', type: t }))
+  { kind: 'category', name: 'Game', colour: '45', contents: ['d_name', 'd_player', 'd_speed', 'd_jump', 'd_gravity', 'd_music', 'd_hat', 'd_rainbow'].map(t => ({ kind: 'block', type: t }))
     .concat([{ kind: 'block', type: 'd_color', inputs: { V: SH.color('#5ec8ff') } }]) },
   { kind: 'category', name: 'Tiles', colour: '20', contents: [{ kind: 'block', type: 'd_tile' }] },
   { kind: 'category', name: 'Level', colour: '120', contents: [
@@ -1336,6 +1422,291 @@ function STARTER_BLOCKS(){
     DO0: { block: B('x_say', {}, { V: SH.text("Attempt 10! Don't give up!") }) } }) } });
   const fin = B('d_when_finish', {}, { DO: { block: B('x_say', {}, { V: SH.text('You did it!') }) } });
   return { blocks: { languageVersion: 0, blocks: [Object.assign(setup, { x: 20, y: 20 }), Object.assign(coin, { x: 20, y: 820 }), Object.assign(crash, { x: 340, y: 820 }), Object.assign(fin, { x: 800, y: 820 })] } };
+}
+
+
+// ---------- Dash quests ----------
+const EXAMPLE_LEVEL_TEXT = "                                                                                    ====================\n                                              C                                            v    vv   G\n                             C                                                               C\n                                                           O\n      t  t    ^     ^^     ####           J ^^^^      L   ^^^^  *   >   ^    ^^   P   G                     F\n==================================  ============================================================================";
+const BLANK_LEVEL_TEXT = "\n            F\n========================================";
+function levelChanged(){ const t = levelLines.join('\n').replace(/\s+$/gm, '').trim(); return t !== EXAMPLE_LEVEL_TEXT.replace(/\s+$/gm, '').trim() && t !== BLANK_LEVEL_TEXT.trim(); }
+const EX_SAYS = ['Shiny!', "Attempt 10! Don't give up!", 'You did it'];
+const QUESTS = [
+  { id: 'name', text: 'Give your game a new name', hint: 'Change game.name, or the "game name" block.', check: () => !['Egg Dash', 'My Dash Game', 'My Level'].includes(String(game.name)) },
+  { id: 'player', text: 'Choose a new player', hint: 'An emoji, a color, or your own picture.', check: () => !['🥚', '#ff4f8b', '🙂'].includes(String(game.player)) },
+  { id: 'physics', text: 'Change how it moves', hint: 'Try a new speed, jump height or gravity.', check: () => Number(game.speed) !== 8 || Number(game.jumpHeight) !== 2.2 || Number(game.gravity) !== 1 },
+  { id: 'colors', text: 'Paint your own world', hint: 'Change the sky, ground or block colors.', check: () => String(game.sky).toLowerCase() !== '#5ec8ff' || !['#3b2e7a', '#8f6bff'].includes(String(game.groundColor).toLowerCase()) },
+  { id: 'level', text: 'Draw your own level', hint: 'Use the Level tab, or change the level rows.', check: () => levelChanged() },
+  { id: 'tile', text: 'Invent your own tile', hint: 'Use addTile, or the "new tile" block.', check: () => Object.keys(customTiles).some(k => !['L', '*', 't'].includes(k) || !['🔥', '⭐', '🌳'].includes(String(customTiles[k].look))) },
+  { id: 'picture', text: 'Use a picture you made', hint: 'Upload a drawing and use it as your player or a tile.', check: () => picturesUsed([game.player, ...Object.values(customTiles).map(t => t.look)]) },
+  { id: 'say', text: 'Make the game say something new', hint: 'Use say("...") inside an event.', check: () => saidSomethingNew(EX_SAYS) },
+  { id: 'beatmusic', text: 'Make your own beat', hint: 'Change the squares on the Music tab, then run your code.', check: () => JSON.stringify(music.grid) !== JSON.stringify(STARTER) && music.grid.some(r => r.some(Boolean)) },
+  { id: 'beat', text: 'Beat a level you drew', hint: 'Draw your own level, then reach the finish!' }
+];
+
+const REWARDS = [
+  { id: 'rainbow', at: 3, icon: '🌈', name: 'Rainbow trail', code: 'game.trail = "rainbow";' },
+  { id: 'hat', at: 5, icon: '🎩', name: 'Hats for your player', code: 'game.hat = "🎩";' },
+  { id: 'splat', at: 7, icon: '🎨', name: 'Rainbow crash splat', code: 'game.crashColor = "rainbow";' },
+  { id: 'master', at: 99, icon: '👑', name: 'Master builder crown and fanfare', code: 'playSound("fanfare");' }
+];
+function showLocked(t){ api.say(t); }
+function showRankBadge(){ if (!game) return; const g = $('gameName'); g.textContent = (unlocked('master') ? '👑 ' : '') + game.name; }
+function announceReward(r){ api.say(`Reward unlocked: ${r.name}!`); sfx(r.id === 'master' ? 'fanfare' : 'coin'); }
+function celebrateQuest(q){ api.say(`Builder quest done: ${q.text}!`); prizeTune(); if (run) sparkle(run.x + .5, run.y + 1, '#2ec4b6', 24, 8); }
+function isPlayingActively(){ return mode === 'playing'; }
+function paused_(){ return mode === 'paused'; }
+
+// ---------- Start blank ----------
+const BLANK_CODE = `// ===== MY GAME, FROM SCRATCH! =====
+game.name = "My Level";
+game.player = "🙂";
+
+// Draw your level on the Level tab, or type it here.
+level(\`
+${BLANK_LEVEL_TEXT.split('\n').filter(Boolean).join('\n')}
+\`);
+`;
+function BLANK_BLOCKS(){
+  const B = (type, fields, inputs) => ({ type, fields, inputs });
+  const rows = BLANK_LEVEL_TEXT.split('\n').filter(Boolean).map(r => B('d_row', { ROW: r }));
+  return { blocks: { languageVersion: 0, blocks: [Object.assign(chain([B('d_name', { V: 'My Level' }), B('d_player', { V: '🙂' }), B('d_level', {}, { ROWS: { block: chain(rows) } })]), { x: 20, y: 20 })] } };
+}
+$('blank').onclick = () => twice($('blank'), 'Start blank', () => {
+  if (BK.mode === 'blocks'){
+    store.set(KEYP + 'blocks', JSON.stringify(BLANK_BLOCKS()));
+    if (BK.ws){ BK.ws.clear(); Blockly.serialization.workspaces.load(BLANK_BLOCKS(), BK.ws); }
+  } else $('code').value = BLANK_CODE;
+  runCode();
+  $('ok').textContent = 'A blank game! Draw your level on the Level tab.';
+});
+
+// ---------- Builder quests + builder break ----------
+// Small build missions that check themselves off when the code runs, plus a gentle
+// "time to build" banner after a few minutes of only playing.
+let questDone = readJSON(KEYP + 'quests', {});
+let playSeconds = +(store.get(KEYP + 'playsec') || 0), lastSourceKey = store.get(KEYP + 'srckey') || '';
+const BREAK_AFTER = 300;
+function sourceText(){ return BK.mode === 'blocks' ? (store.get(KEYP + 'gen') || '') : $('code').value; }
+function saidSomethingNew(known){
+  const re = /say\((["'`])((?:\\.|(?!\1).)*)\1/g; let m;
+  const src = sourceText();
+  while ((m = re.exec(src))){ const t = m[2].replace(/\\(.)/g, '$1').trim(); if (t && !known.some(k => t.startsWith(k))) return true; }
+  return false;
+}
+function picturesUsed(looks){ const ks = Object.keys(images); return looks.some(l => ks.includes(String(l ?? '').trim().toLowerCase())); }
+function nextQuest(){ return QUESTS.find(q => !questDone[q.id]); }
+
+// ---------- Quest rewards: finishing quests unlocks new things to use in code ----------
+const RANKS = [[0, 'Rookie builder'], [3, 'Builder'], [5, 'Pro builder'], [7, 'Expert builder'], [99, 'Master builder']];
+function questCount(){ return QUESTS.filter(q => questDone[q.id]).length; }
+function unlocked(id){ const r = REWARDS.find(x => x.id === id); return !!r && questCount() >= Math.min(r.at, QUESTS.length); }
+function rankName(){ const n = questCount(); if (n >= QUESTS.length) return 'Master builder'; let name = RANKS[0][1]; RANKS.forEach(([at, nm]) => { if (n >= at) name = nm; }); return name; }
+const lockedSaid = {};
+function lockedNote(id){
+  const r = REWARDS.find(x => x.id === id); if (!r || lockedSaid[id]) return;
+  lockedSaid[id] = true;
+  const need = Math.min(r.at, QUESTS.length);
+  showLocked(`🔒 ${r.name} unlocks after ${need} Builder quests. You have ${questCount()}.`);
+}
+function renderRewards(){
+  const n = questCount();
+  $('rwList').innerHTML = REWARDS.map(r => { const at = Math.min(r.at, QUESTS.length), on = n >= at;
+    return `<div class="rw ${on ? '' : 'locked'}"><span class="rwi">${on ? r.icon : '🔒'}</span><span>${esc(r.name)} <small>${on ? 'Unlocked! Use: <code>' + esc(r.code) + '</code>' : `Finish ${at} quests to unlock`}</small></span></div>`; }).join('');
+  $('rankName').textContent = rankName();
+}
+function renderQuests(){
+  const done = QUESTS.filter(q => questDone[q.id]).length;
+  $('qCount').textContent = `${done} of ${QUESTS.length}`;
+  $('qBar').style.width = (done / QUESTS.length * 100) + '%';
+  renderRewards();
+  if (typeof showRankBadge === 'function') showRankBadge();
+  $('qList').innerHTML = QUESTS.map(q => `<li class="${questDone[q.id] ? 'done' : ''}"><span class="qmark" aria-hidden="true">${questDone[q.id] ? '✓' : ''}</span><span>${esc(q.text)}${questDone[q.id] ? '' : `<small>${esc(q.hint)}</small>`}</span></li>`).join('');
+}
+function markQuest(id){
+  if (questDone[id]) return;
+  const q = QUESTS.find(x => x.id === id); if (!q) return;
+  const before = REWARDS.filter(r => unlocked(r.id)).map(r => r.id);
+  questDone[id] = true; store.set(KEYP + 'quests', JSON.stringify(questDone));
+  renderQuests(); celebrateQuest(q);
+  const fresh = REWARDS.find(r => unlocked(r.id) && !before.includes(r.id));
+  if (fresh) setTimeout(() => announceReward(fresh), 2800);
+}
+let questTimer = 0;
+function queueQuestCheck(){
+  clearTimeout(questTimer);
+  questTimer = setTimeout(() => {
+    QUESTS.forEach(q => { try { if (!questDone[q.id] && q.check && q.check()) markQuest(q.id); } catch(e){} });
+    const key = String(sourceText().length) + ':' + sourceText().slice(-400);
+    if (key !== lastSourceKey){ lastSourceKey = key; store.set(KEYP + 'srckey', key); playSeconds = 0; hideBreak(); }
+  }, 50);
+}
+function hideBreak(){ $('builderBreak').hidden = true; }
+function showBreak(){
+  const q = nextQuest();
+  $('bbText').textContent = q ? `Next quest: ${q.text}` : 'Try changing something new in your game!';
+  $('builderBreak').hidden = false;
+}
+$('bbGo').onclick = () => { hideBreak(); playSeconds = 0; $('tab-build').click(); };
+$('bbLater').onclick = () => { hideBreak(); playSeconds = BREAK_AFTER - 120; };
+$('qResetBtn').onclick = () => twice($('qResetBtn'), 'Reset quests', () => { questDone = {}; store.set(KEYP + 'quests', '{}'); renderQuests(); });
+setInterval(() => {
+  if ($('play').hidden || paused_() || !isPlayingActively()) return;
+  playSeconds++;
+  if (playSeconds % 10 === 0) store.set(KEYP + 'playsec', playSeconds);
+  if (playSeconds >= BREAK_AFTER && $('builderBreak').hidden) showBreak();
+}, 1000);
+renderQuests();
+
+// ---------- Level painter: tap or drag to draw the level ----------
+{
+  const LP = { grid: [], dirty: false, tool: '#', cs: 36, undo: [], drawing: false, panX: null, panScroll: 0, loaded: false };
+  const can = $('lpCan'), pc = can.getContext('2d'), wrap = $('lpWrap'), spacer = $('lpSpacer');
+  const BASE_TOOLS = [
+    ['✋', 'Move', 'move'], ['🧽', 'Erase', ' '], ['=', 'Ground', '='], ['#', 'Block', '#'], ['^', 'Spike', '^'], ['v', 'Ceiling spike', 'v'],
+    ['C', 'Coin', 'C'], ['J', 'Jump pad', 'J'], ['O', 'Jump orb', 'O'], ['G', 'Flip gravity', 'G'], ['Y', 'Fly mode', 'Y'], ['N', 'Normal mode', 'N'],
+    ['>', 'Speed up', '>'], ['<', 'Slow down', '<'], ['P', 'Checkpoint', 'P'], ['F', 'Finish', 'F']];
+  function toolList(){
+    const t = BASE_TOOLS.slice();
+    Object.keys(customTiles || {}).forEach(k => { if (!BASE_TOOLS.some(b => b[2] === k)) t.push([k, `${k} (${customTiles[k].type})`, k]); });
+    return t;
+  }
+  function renderPalette(){
+    $('lpPal').innerHTML = toolList().map(([sym, label, ch]) => `<button class="tool" data-ch="${esc(ch)}" aria-pressed="${LP.tool === ch}"><canvas width="64" height="64" data-prev="${esc(ch)}"></canvas><span>${esc(label)}</span></button>`).join('');
+    document.querySelectorAll('#lpPal canvas').forEach(pv => {
+      const ch = pv.dataset.prev, g = pv.getContext('2d'); g.clearRect(0, 0, 64, 64);
+      if (ch === 'move' || ch === ' '){ g.font = `38px ${EMOJI_FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch === 'move' ? '✋' : '🧽', 32, 35); return; }
+      const d = tileDef(ch); if (!d) return;
+      withPainterCtx(g, [' ', ch], () => drawTile(d, 8, 12, 44, 0, 0));
+    });
+  }
+  // drawTile draws on the game's canvas context and reads the game's level, so borrow both for a moment
+  function withPainterCtx(g, lines, fn){
+    const saved = { cx, levelLines, LH, LW };
+    cx = g; levelLines = lines; LH = lines.length; LW = Math.max(...lines.map(l => l.length));
+    try { fn(); } finally { cx = saved.cx; levelLines = saved.levelLines; LH = saved.LH; LW = saved.LW; }
+  }
+  function H(){ return LP.grid.length; }
+  function W(){ return LP.grid[0] ? LP.grid[0].length : 0; }
+  function loadFromGame(){
+    const lines = levelLines.length ? levelLines.slice() : ['', '=========='];
+    const w = Math.max(40, LW + 12);
+    while (lines.length < 7) lines.unshift('');
+    LP.grid = lines.map(l => (l + ' '.repeat(w)).slice(0, w).split(''));
+    LP.undo = []; LP.dirty = false; LP.loaded = true; status();
+  }
+  function status(){ $('lpStatus').textContent = LP.dirty ? 'Not saved yet. Tap "Save and test" when you are ready.' : ''; }
+  function layout(){
+    const cs = LP.cs;
+    spacer.style.width = (W() * cs) + 'px'; spacer.style.height = (H() * cs + 22) + 'px';
+    draw();
+  }
+  function draw(){
+    const cs = LP.cs, dpr = Math.min(2, devicePixelRatio || 1), vw = Math.min(wrap.clientWidth, W() * cs), vh = H() * cs + 22;
+    can.style.left = wrap.scrollLeft + 'px'; can.style.width = vw + 'px'; can.style.height = vh + 'px';
+    if (can.width !== Math.round(vw * dpr) || can.height !== Math.round(vh * dpr)){ can.width = Math.round(vw * dpr); can.height = Math.round(vh * dpr); }
+    pc.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const g = pc.createLinearGradient(0, 22, 0, vh); g.addColorStop(0, game.sky); g.addColorStop(1, game.sky2);
+    pc.fillStyle = g; pc.fillRect(0, 0, vw, vh);
+    pc.fillStyle = 'rgba(19,33,58,.85)'; pc.fillRect(0, 0, vw, 22);
+    const c0 = Math.floor(wrap.scrollLeft / cs), c1 = Math.min(W() - 1, c0 + Math.ceil(vw / cs) + 1), off = -(wrap.scrollLeft % cs);
+    pc.font = '700 12px "Baloo 2",sans-serif'; pc.textBaseline = 'middle'; pc.textAlign = 'center'; pc.fillStyle = '#fff';
+    for (let c = c0; c <= c1; c++) if (c % 5 === 0) pc.fillText(String(c), off + (c - c0) * cs + cs / 2, 11);
+    const lines = LP.grid.map(r => r.join(''));
+    withPainterCtx(pc, lines, () => {
+      for (let r = 0; r < H(); r++) for (let c = c0; c <= c1; c++){
+        const ch = LP.grid[r][c]; if (ch === ' ') continue;
+        const d = tileDef(ch), x = off + (c - c0) * cs, y = 22 + r * cs;
+        if (d) drawTile(d, x, y, cs, c, H() - 1 - r);
+        else { pc.fillStyle = '#13213a'; pc.font = `800 ${cs * .6}px ui-monospace,monospace`; pc.fillText(ch, x + cs / 2, y + cs / 2); }
+      }
+    });
+    pc.strokeStyle = 'rgba(19,33,58,.18)'; pc.lineWidth = 1; pc.beginPath();
+    for (let c = c0; c <= c1 + 1; c++){ const x = Math.round(off + (c - c0) * cs) + .5; pc.moveTo(x, 22); pc.lineTo(x, vh); }
+    for (let r = 0; r <= H(); r++){ const y = 22 + r * cs + .5; pc.moveTo(0, y); pc.lineTo(vw, y); }
+    pc.stroke();
+    pc.fillStyle = 'rgba(19,33,58,.55)'; pc.font = '700 12px "Baloo 2",sans-serif'; pc.textAlign = 'left';
+    pc.fillText('ground row ↓', 6, 22 + (H() - 1) * cs - 8);
+  }
+  function cellAt(e){
+    const r = can.getBoundingClientRect();
+    const x = e.clientX - r.left + wrap.scrollLeft, y = e.clientY - r.top - 22;
+    return { c: Math.floor(x / LP.cs), r: Math.floor(y / LP.cs) };
+  }
+  function paint(e){
+    const { c, r } = cellAt(e);
+    if (r < 0 || r >= H() || c < 0 || c >= W()) return;
+    if (LP.grid[r][c] === LP.tool) return;
+    LP.grid[r][c] = LP.tool; LP.dirty = true; status(); draw();
+  }
+  can.addEventListener('pointerdown', e => {
+    e.preventDefault(); can.setPointerCapture?.(e.pointerId);
+    if (LP.tool === 'move'){ LP.panX = e.clientX; LP.panScroll = wrap.scrollLeft; return; }
+    LP.undo.push(LP.grid.map(r => r.slice())); if (LP.undo.length > 40) LP.undo.shift();
+    LP.drawing = true; paint(e);
+  });
+  can.addEventListener('pointermove', e => {
+    if (LP.panX !== null){ wrap.scrollLeft = LP.panScroll - (e.clientX - LP.panX); return; }
+    if (LP.drawing) paint(e);
+  });
+  const stop = () => { LP.drawing = false; LP.panX = null; };
+  can.addEventListener('pointerup', stop); can.addEventListener('pointercancel', stop);
+  wrap.addEventListener('scroll', draw);
+  addEventListener('resize', () => { if (!$('level').hidden) draw(); });
+  $('lpPal').addEventListener('click', e => {
+    const b = e.target.closest('.tool'); if (!b) return;
+    LP.tool = b.dataset.ch;
+    document.querySelectorAll('#lpPal .tool').forEach(t => t.setAttribute('aria-pressed', t === b));
+  });
+  $('lpZoom').oninput = () => { const mid = (wrap.scrollLeft + wrap.clientWidth / 2) / LP.cs; LP.cs = +$('lpZoom').value; layout(); wrap.scrollLeft = mid * LP.cs - wrap.clientWidth / 2; draw(); };
+  $('lpUndo').onclick = () => { if (LP.undo.length){ LP.grid = LP.undo.pop(); LP.dirty = true; status(); layout(); } };
+  const edit = fn => { LP.undo.push(LP.grid.map(r => r.slice())); fn(); LP.dirty = true; status(); layout(); };
+  $('lpLonger').onclick = () => edit(() => LP.grid.forEach(r => r.push(...' '.repeat(10).split(''))));
+  $('lpShorter').onclick = () => { if (W() > 15) edit(() => LP.grid.forEach(r => r.splice(-10))); };
+  $('lpTaller').onclick = () => { if (H() < 14) edit(() => LP.grid.unshift(' '.repeat(W()).split(''))); };
+  $('lpLower').onclick = () => { if (H() > 2) edit(() => LP.grid.shift()); };
+  $('lpLeft').onclick = () => { wrap.scrollLeft -= wrap.clientWidth * .8; };
+  $('lpRight').onclick = () => { wrap.scrollLeft += wrap.clientWidth * .8; };
+  $('lpClear').onclick = () => twice($('lpClear'), 'Clear level', () => edit(() => {
+    LP.grid = LP.grid.map((r, i) => r.map(() => i === LP.grid.length - 1 ? '=' : ' '));
+    LP.grid[LP.grid.length - 2][W() - 3] = 'F';
+  }));
+  function levelRows(){
+    let rows = LP.grid.map(r => r.join('').replace(/\s+$/, ''));
+    while (rows.length > 1 && !rows[0]) rows.shift();
+    return rows;
+  }
+  async function saveLevel(){
+    const rows = levelRows();
+    if (BK.mode === 'blocks'){
+      if (!(await ensureBlockly())){ $('lpStatus').textContent = "Blocks didn't load. Switch Build to Code mode and try again."; return false; }
+      const live = BK.ws;
+      const ws = live || new Blockly.Workspace();
+      if (!live) Blockly.serialization.workspaces.load(savedBlocks(), ws);
+      let lvl = ws.getAllBlocks(false).find(b => b.type === 'd_level');
+      if (!lvl){ lvl = ws.newBlock('d_level'); if (ws.rendered){ lvl.initSvg(); lvl.render(); } lvl.moveBy(20, 20); }
+      const first = lvl.getInputTargetBlock('ROWS'); if (first) first.dispose(false);
+      let conn = lvl.getInput('ROWS').connection;
+      rows.forEach(row => {
+        const b = ws.newBlock('d_row'); b.setFieldValue(row, 'ROW');
+        if (ws.rendered){ b.initSvg(); b.render(); }
+        conn.connect(b.previousConnection); conn = b.nextConnection;
+      });
+      store.set(KEYP + 'blocks', JSON.stringify(Blockly.serialization.workspaces.save(ws)));
+      if (!live) ws.dispose();
+    } else {
+      const t = $('code'), text = 'level(`\n' + rows.join('\n') + '\n`);';
+      if (/level\(\s*`[\s\S]*?`\s*\);?/.test(t.value)) t.value = t.value.replace(/level\(\s*`[\s\S]*?`\s*\);?/, () => text);
+      else t.value += '\n' + text + '\n';
+      store.set(KEYP + 'code', t.value);
+    }
+    LP.dirty = false; status();
+    return true;
+  }
+  $('lpTest').onclick = async () => { if (await saveLevel()){ runCode(); LP.loaded = false; show('play'); } };
+  window.__openPainter = () => {
+    if (!LP.loaded || !LP.dirty) loadFromGame();
+    renderPalette(); requestAnimationFrame(layout);
+  };
 }
 
 $('code').value = store.get('dgs-code') || EXAMPLE_CODE;
@@ -1385,9 +1756,44 @@ function setExpanded(on){
 $('expandBtn').onclick = () => setExpanded(!$('editorCard').classList.contains('expanded'));
 $('run').addEventListener('click', () => setExpanded(false));
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('editorCard').classList.contains('expanded')) setExpanded(false); });
-['play', 'music'].forEach(v => $('tab-' + v).addEventListener('click', () => setExpanded(false)));
+['play', 'level', 'music'].forEach(v => $('tab-' + v).addEventListener('click', () => setExpanded(false)));
+
+// ---------- "Run my code" reminder when going back to Play with unrun changes ----------
+var lastRunSrc; // declared with var so the first automatic run (earlier in this file) can set it
+function sourceNow(){
+  if (BK.mode === 'blocks') return BK.defined ? blocksToCode() : lastRunSrc;
+  return $('code').value.replace(/[\u201C\u201D\u201E\u2033]/g, '"').replace(/[\u2018\u2019\u201A\u2032]/g, "'");
+}
+function checkUnrun(){ if (lastRunSrc != null && sourceNow() !== lastRunSrc) $('runPrompt').hidden = false; }
+$('tab-play').addEventListener('click', () => setTimeout(checkUnrun, 0));
+$('rpRun').onclick = () => { $('runPrompt').hidden = true; runCode(); };
+$('rpLater').onclick = () => { $('runPrompt').hidden = true; };
 
 }
+</script>
+<script>
+// "Are you using this at an appropriate time?" check, once per visit (per browser tab session)
+(() => {
+  const gate = document.getElementById('timeGate'); if (!gate) return;
+  let ok = false; try { ok = sessionStorage.getItem('gs-time-ok') === '1'; } catch(e){}
+  if (ok){ gate.remove(); return; }
+  document.documentElement.style.overflow = 'hidden';
+  const input = document.getElementById('tgInput'), msg = document.getElementById('tgMsg');
+  setTimeout(() => input.focus(), 50);
+  const YES = /^(y+e*s+|y+a+s+|y+e+a+h*|y+a+h*|y+e+p+|y+u+p+|y|ye|sure|ok|okay|k|kk|of course|ofc|absolutely|definitely|totally|correct|right|affirmative|true|yes please|uh huh|uhhuh|mhm|si|oui|ja|hai|i am|im|it is|yes i am|yes it is|yeah i am|yep i am|of course i am)$/;
+  const NO = /\b(no+|nope|nah|not|nay|never)\b/;
+  document.getElementById('tgForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const a = input.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (NO.test(a)){ msg.style.color = '#b8325f'; msg.textContent = "OK! Come back when it's a good time 👋"; input.value = ''; return; }
+    if (YES.test(a) || /^(yes|yeah|yep|yup|sure|of course|absolutely) /.test(a)){
+      try { sessionStorage.setItem('gs-time-ok', '1'); } catch(e){}
+      document.documentElement.style.overflow = ''; gate.remove(); return;
+    }
+    msg.style.color = '#13213a'; msg.textContent = a ? 'Type yes to keep going.' : 'Type your answer first.';
+    input.select();
+  });
+})();
 </script>
 </body>
 </html>

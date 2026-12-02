@@ -47,6 +47,8 @@ h2{margin:0 0 8px;font-size:24px;line-height:1.1}
 .rates{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 18px;font-weight:700;margin:6px 0 10px;opacity:.85}
 .clicker{width:min(72vw,300px);aspect-ratio:1;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fff9,transparent 60%),var(--g-accent);box-shadow:0 10px 0 #0003,inset 0 -10px 0 #0002;display:grid;place-items:center;padding:14%;margin:0 auto;transition:transform .08s}
 .clicker:active,.clicker.pop{transform:scale(.93)}
+.clicker.glow{box-shadow:0 0 0 6px #ffd23f,0 0 36px 14px #ffd23faa,0 10px 0 #0003;animation:glow 1.6s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 0 8px #fff3b0,0 0 52px 22px #ffd23fcc,0 10px 0 #0003}}
 .clicker span{font-size:clamp(90px,20vw,150px);line-height:1}
 .clicker{grid-template:minmax(0,1fr)/minmax(0,1fr)}
 .clicker img{width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none}
@@ -160,18 +162,18 @@ input[type=range]{accent-color:var(--coral);width:130px}
 .modes button[aria-pressed=true]{background:var(--line);color:#fff}
 .headrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
 .headrow h2{margin:0 0 12px}
-#blocklyDiv{height:620px;width:100%;border:3px solid var(--line);border-radius:16px;overflow:hidden;background:#f6f9ff}
+#blocklyDiv{height:max(360px,min(620px,calc(100dvh - 300px)));width:100%;border:3px solid var(--line);border-radius:16px;overflow:hidden;background:#f6f9ff}
 #genCode{margin:12px 0 0;max-height:320px;overflow:auto;background:var(--code-bg);color:var(--code-ink);border-radius:14px;padding:12px 14px;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;white-space:pre}
 .blocklyToolboxCategory{min-height:40px}
-@media(max-width:820px){#blocklyDiv{height:520px}}
+@media(max-width:820px){#blocklyDiv{height:max(360px,min(520px,calc(100dvh - 300px)))}}
 .minirow{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .paused{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(19,33,58,.72);color:#fff}
 .paused b{font-size:44px;line-height:1}
 .edbtns{display:flex;gap:8px;align-items:center;margin:0 0 12px}
 .edbtns .modes{margin:0}
 .card.expanded{position:fixed;inset:0;z-index:50;border-radius:0;border-width:0;box-shadow:none;margin:0;overflow:auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
-.card.expanded #blocklyDiv{height:calc(100dvh - 190px);min-height:320px}
-.card.expanded textarea{height:calc(100dvh - 190px);min-height:320px;font-size:16px}
+.card.expanded #blocklyDiv{height:calc(100dvh - 250px);min-height:300px}
+.card.expanded textarea{height:calc(100dvh - 250px);min-height:320px;font-size:16px}
 .card.expanded #genCode{max-height:30dvh}
 body.noscroll{overflow:hidden}
 .clicker.danger{animation:dangerPulse .45s ease-in-out infinite alternate}
@@ -182,12 +184,53 @@ body.noscroll{overflow:hidden}
 .warn.is-danger{background:#ff3b30;color:#fff}
 .warn.is-frozen{background:#bfe6ff}
 @media(prefers-reduced-motion:reduce){.clicker.danger{animation:none;outline:6px dashed #ff3b30;outline-offset:6px}}
+.quests h2{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.quests h2 small{font-size:15px;font-weight:700;opacity:.75}
+.qbar{height:12px;border-radius:999px;background:light-dark(#e7e2cf,#3a3170);overflow:hidden;margin:2px 0 10px}
+.qbar i{display:block;height:100%;width:0;background:var(--qc,#2ec4b6);transition:width .4s}
+.qlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.qlist li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;font-weight:700;line-height:1.25}
+.qlist li small{display:block;font-weight:500;font-size:14px;opacity:.7;margin-top:2px}
+.qlist li.done{opacity:.55}
+.qmark{width:24px;height:24px;border-radius:8px;border:3px solid var(--line);display:grid;place-items:center;font-size:15px;font-weight:800}
+.qlist li.done .qmark{background:var(--qc,#2ec4b6);color:#0c1c33}
+.qfoot{margin-top:10px;display:flex;justify-content:flex-end}
+.qfoot .btn{min-height:40px;font-size:15px}
+.bbreak{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--sunny,#ffd23f);color:#13213a;border:3px solid var(--line);border-radius:18px;box-shadow:0 5px 0 var(--line);padding:12px 16px;margin-bottom:16px}
+.bbreak b{font-size:22px;line-height:1.1}
+.bbreak span{flex:1 1 220px;font-weight:700}
+.subh{margin:16px 0 8px;font-size:18px;line-height:1.1}
+.item.pu{border-style:dashed}
+.item.pu.on,.item.pu.on:disabled{opacity:1;transform:none;border-style:solid;background:#d9fbf6;color:#13213a;box-shadow:0 0 0 3px #2ec4b6}
+.item.pu.on .c{color:#0c6b63}
+.rewards{margin-top:14px;padding-top:12px;border-top:3px dashed light-dark(#e2dcc6,#3a3170)}
+.rewards h3{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;gap:8px}
+.rewards h3 small{font-size:14px;opacity:.75}
+.rw{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:start;margin-bottom:8px;font-weight:700;line-height:1.25}
+.rw .rwi{font-size:24px;line-height:1.2;text-align:center}
+.rw small{display:block;font-weight:500;font-size:14px;opacity:.75}
+.rw code{font-size:13px;background:var(--code-bg);color:var(--code-ink);padding:1px 6px;border-radius:6px}
+.rw.locked{opacity:.55}
+.rank{display:inline-block;margin-left:8px;padding:0 10px;border-radius:999px;background:#ffd23f;color:#13213a;font-size:14px;vertical-align:middle;border:2px solid #13213a}
+.runprompt{background:#ff9ec0}
 [hidden]{display:none!important}
 @media(max-width:820px){.play,.build{grid-template-columns:minmax(0,1fr)}textarea{min-height:420px}}
 @media(prefers-reduced-motion:reduce){.float{animation:none;opacity:0}.toast{transition:none}.clicker{transition:none}}
 </style>
 </head>
 <body>
+<div id="timeGate" role="dialog" aria-modal="true" aria-labelledby="tgTitle" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:20px;background:rgba(19,33,58,.94);font-family:'Baloo 2',ui-rounded,system-ui,sans-serif">
+  <form id="tgForm" style="width:min(460px,100%);background:#fffdf4;color:#13213a;border:4px solid #0c0826;border-radius:24px;box-shadow:0 8px 0 #0c0826;padding:26px 24px 22px;text-align:center">
+    <div style="font-size:44px;line-height:1">⏰</div>
+    <h2 id="tgTitle" style="margin:8px 0 6px;font-size:28px;line-height:1.1">Are you using this at an appropriate time?</h2>
+    <p style="margin:0 0 14px;font-size:16px;color:#4d5a75">Type your answer to keep going.</p>
+    <input id="tgInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="Type here"
+      style="width:100%;min-height:52px;border:3px solid #13213a;border-radius:14px;padding:0 14px;font:700 20px 'Baloo 2',ui-rounded,system-ui,sans-serif;text-align:center;background:#fff;color:#13213a">
+    <p id="tgMsg" aria-live="polite" style="min-height:26px;margin:10px 0 6px;font-weight:700;font-size:17px"></p>
+    <button type="submit" style="min-height:50px;padding:0 28px;border:3px solid #13213a;border-radius:14px;background:#2ec4b6;color:#0c1c33;font:800 19px 'Baloo 2',ui-rounded,system-ui,sans-serif;box-shadow:0 4px 0 #13213a;cursor:pointer">Continue</button>
+  </form>
+</div>
+
 <header>
   <div class="brand"><a class="home" href="./">All games</a><h1>Clicker Game Studio</h1></div>
   <nav class="tabs" role="tablist">
@@ -199,6 +242,8 @@ body.noscroll{overflow:hidden}
 
 <main>
   <section id="play" class="play">
+    <div class="bbreak runprompt" id="runPrompt" hidden role="alert"><b>Not run yet!</b><span>You changed your game but didn't run it yet, so you're playing the old version.</span><button class="btn go" id="rpRun">Run my code</button><button class="btn" id="rpLater">Not now</button></div>
+    <div class="bbreak" id="builderBreak" hidden role="status"><b>Builder break!</b><span id="bbText"></span><button class="btn go" id="bbGo">Go build</button><button class="btn" id="bbLater">Keep playing</button></div>
     <div class="card machine">
       <div class="marquee" id="gameName">My Clicker Game</div>
       <div class="screen" id="screen">
@@ -214,9 +259,10 @@ body.noscroll{overflow:hidden}
       </div>
     </div>
     <div class="side">
-      <div class="card"><h2>Shop</h2><div class="shop" id="shop"></div></div>
+      <div class="card"><h2>Shop</h2><div class="shop" id="shop"></div><div id="puArea" hidden><h3 class="subh">Power-ups</h3><div class="shop" id="powerShop"></div></div></div>
       <div class="card" id="rbCard"><h2>Rebirth</h2><p class="rbInfo" id="rbInfo"></p><button class="btn go" id="rebirth"></button></div>
       <div class="card"><h2>Prizes</h2><div class="prizes" id="prizes"></div></div>
+      <div class="card quests"><h2>Builder quests <small id="qCount"></small></h2><div class="qbar"><i id="qBar"></i></div><ul class="qlist" id="qList"></ul><div class="rewards"><h3>Rewards <small id="rankName"></small></h3><div id="rwList"></div></div><div class="qfoot"><button class="btn" id="qResetBtn">Reset quests</button></div></div>
     </div>
   </section>
 
@@ -240,6 +286,7 @@ body.noscroll{overflow:hidden}
         <button class="btn go" id="run">Run my code</button>
         <button class="btn" id="resetScore">Reset score</button>
         <button class="btn" id="example">Start over with example</button>
+        <button class="btn" id="blank">Start blank</button>
       </div>
       <div class="err" id="err" role="alert"></div>
       <p class="ok" id="ok"></p>
@@ -295,6 +342,7 @@ body.noscroll{overflow:hidden}
           <dt>game.clicker = "🐶";</dt><dd>What you click. An emoji, or a picture name like "dog".</dd>
           <dt>game.background = "lightblue";</dt><dd>Screen color. Also try game.buttonColor and game.textColor.</dd>
           <dt>addUpgrade("Name", "🦴", 25, { perClick: 1 });</dt><dd>Something to buy. Cost 25. Use perClick or perSecond.</dd>
+          <dt>addPowerUp("Sugar Rush", "⚡", 100, { multiplier: 2, seconds: 20 });</dt><dd>A boost to buy that wears off. Or use { autoClick: 15 } for a helper, or { shield: 30 } to block danger.</dd>
           <dt>addPrize("Name", "🏆", 100);</dt><dd>Unlocks after earning 100 points total.</dd>
           <dt>whenClicked(function() { ... });</dt><dd>Code that runs every time you click.</dd>
           <dt>everySecond(function() { ... });</dt><dd>Code that runs once every second.</dd>
@@ -303,6 +351,7 @@ body.noscroll{overflow:hidden}
           <dt>randomChance(20)</dt><dd>True about 20 out of 100 times. Great for surprises.</dd>
           <dt>randomNumber(1, 6)</dt><dd>A random whole number from 1 to 6.</dd>
           <dt>getPoints()</dt><dd>How many points you have right now.</dd>
+          <dt>game.numberStyle = "exponent";</dt><dd>How big numbers show: "words" (2.5 million), "exponent" (2.5 × 10⁶) or "full" (2,500,000).</dd>
           <dt>getTotal()</dt><dd>All the points you've ever earned, even ones you spent. Rebirths don't erase it.</dd>
           <dt>owns("Name")</dt><dd>How many of an upgrade you've bought.</dd>
           <dt>game.clickEffect = "confetti";</dt><dd>What bursts out when you click: "sparkles", "confetti", "stars", "hearts", "bubbles", "ring", "clicker", "none" — or any emoji or picture name!</dd>
@@ -390,6 +439,12 @@ addUpgrade("Grandma Baker", "👵", 50, { perSecond: 1 });
 addUpgrade("Cookie Factory", "🏭", 400, { perSecond: 8 });
 addUpgrade("Rocket Oven", "🚀", 2000, { perSecond: 40 });
 
+// Power-ups: buy them for a boost that wears off
+// addPowerUp(name, icon, cost, what it does)
+addPowerUp("Sugar Rush", "⚡", 100, { multiplier: 2, seconds: 20 });
+addPowerUp("Robot Helper", "🤖", 250, { autoClick: 15 });
+addPowerUp("Oven Mitt", "🧤", 150, { shield: 30 });
+
 // 7. Prizes: addPrize(name, icon, points needed)
 addPrize("First Bite", "🥇", 10);
 addPrize("Snack Time", "🥛", 100);
@@ -448,7 +503,7 @@ whenTrapped(function() {
 
 let images = readJSON('cgs-images', {});
 let state = readJSON('cgs-state', { points: 0, total: 0, owned: {}, prizes: {} });
-let game, upgrades, prizes, clickFns, secondFns, bonuses, rebirthFns, dangerFns, trappedFns, boosts = [], bugShown = 0;
+let game, upgrades, prizes, clickFns, secondFns, bonuses, rebirthFns, dangerFns, trappedFns, powerUps = [], puUntil = {}, shieldUntil = 0, boosts = [], bugShown = 0;
 state.rebirths = state.rebirths || 0;
 
 function freshGame(){
@@ -458,11 +513,26 @@ function freshGame(){
            rebirthCost: 10000, rebirthBonus: 1, bonusTime: 6, miniClickers: 3, autoIcon: '👆',
            dangerChance: 0, dangerTime: 3, dangerFreeze: 5, dangerLose: 0, dangerColor: '#ff3b30', dangerLook: '', dangerText: "Don't click!",
            chances: { common: 5, rare: 2, epic: 0.7, legendary: 0.2 } };
-  upgrades = []; prizes = []; clickFns = []; secondFns = []; bonuses = []; rebirthFns = []; dangerFns = []; trappedFns = [];
+  upgrades = []; prizes = []; clickFns = []; secondFns = []; bonuses = []; rebirthFns = []; dangerFns = []; trappedFns = []; powerUps = [];
 }
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fmt = n => Math.floor(n).toLocaleString();
+const WORDS = ['thousand', 'million', 'billion', 'trillion', 'quadrillion', 'quintillion'];
+const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+function fmt(n){
+  n = Number(n) || 0;
+  if (!isFinite(n)) return '∞';
+  const neg = n < 0, a = Math.floor(Math.abs(n)), sign = neg ? '-' : '';
+  const style = (typeof game !== 'undefined' && game && game.numberStyle) || 'words';
+  if (a < 1e6 || style === 'full') return sign + a.toLocaleString();
+  const exp = Math.floor(Math.log10(a));
+  if (style === 'exponent' || exp >= 21){
+    const m = (a / Math.pow(10, exp)).toFixed(2).replace(/\.?0+$/, '');
+    return `${sign}${m} × 10${String(exp).split('').map(d => SUP[d]).join('')}`;
+  }
+  const g = Math.floor(exp / 3), m = a / Math.pow(10, g * 3);
+  return `${sign}${(m >= 100 ? m.toFixed(0) : m >= 10 ? m.toFixed(1) : m.toFixed(2)).replace(/\.?0+$/, '')} ${WORDS[g - 1]}`;
+}
 function icon(v){
   const key = String(v ?? '').trim().toLowerCase();
   if (images[key]) return `<img src="${images[key]}" alt="${esc(v)}">`;
@@ -499,6 +569,12 @@ const api = {
   },
   autoClick(seconds, speed){ startAuto(seconds, speed); },
   whenRebirth(fn){ if (typeof fn === 'function') rebirthFns.push(fn); },
+  addPowerUp(name, ic, cost, effect){
+    effect = effect || {};
+    powerUps.push({ name: String(name), icon: ic, cost: Math.max(0, Number(cost) || 0),
+      multiplier: Number(effect.multiplier) || 0, autoClick: Number(effect.autoClick) || 0, clicksPerSecond: Number(effect.clicksPerSecond) || 5,
+      shield: Number(effect.shield) || 0, seconds: Number(effect.seconds) || 20 });
+  },
   whenDanger(fn){ if (typeof fn === 'function') dangerFns.push(fn); },
   whenTrapped(fn){ if (typeof fn === 'function') trappedFns.push(fn); },
   getRebirths(){ return state.rebirths || 0; }
@@ -523,6 +599,7 @@ function friendly(e){
 
 function runCode(){
   const src = currentSource();
+  lastRunSrc = src; if ($('runPrompt')) $('runPrompt').hidden = true;
   freshGame();
   try {
     const names = Object.keys(api);
@@ -545,8 +622,10 @@ function safe(fn){
 
 // ---------- Drawing ----------
 function renderAll(){
+  if (typeof queueQuestCheck === 'function') queueQuestCheck();
   document.title = game.name || 'Clicker Game Studio';
-  $('gameName').textContent = game.name;
+  $('gameName').textContent = game.name; showRankBadge();
+  $('clicker').classList.toggle('glow', !!game.glow && unlocked('glow')); if (game.glow && !unlocked('glow')) lockedNote('glow');
   const sc = $('screen').style;
   sc.setProperty('--g-bg', game.background); sc.setProperty('--g-accent', game.buttonColor); sc.setProperty('--g-ink', game.textColor);
   if (typeof danger !== 'undefined'){ danger = 0; frozen = 0; $('clicker').classList.remove('danger', 'frozen'); $('clicker').style.removeProperty('--g-accent'); showWarn(''); }
@@ -557,6 +636,13 @@ function renderAll(){
       <span><b>${esc(u.name)}</b><small>${[u.perClick && `+${fmt(u.perClick)} per click`, u.perSecond && `+${fmt(u.perSecond)} per second`].filter(Boolean).join(', ') || 'Does nothing yet'}</small></span>
       <span class="cost"><span class="c"></span><small class="o"></small></span>
     </button>`).join('') : '<p class="empty">No upgrades yet. Add one with addUpgrade in the Build tab.</p>';
+  $('puArea').hidden = !powerUps.length;
+  $('powerShop').innerHTML = powerUps.map((p, i) => `
+    <button class="item pu" data-p="${i}">
+      <span class="ic">${icon(p.icon)}</span>
+      <span><b>${esc(p.name)}</b><small>${esc(puText(p))}</small></span>
+      <span class="cost"><span class="c"></span><small class="o"></small></span>
+    </button>`).join('');
   renderPrizes(); update();
 }
 
@@ -573,6 +659,13 @@ function update(){
   $('perClick').textContent = `${fmt(perClick())} per click`;
   $('perSec').textContent = `${fmt(perSecond())} per second`;
   $('allTime').textContent = `All-time: ${fmt(state.total)} ${game.pointsName} earned`;
+  document.querySelectorAll('#powerShop .item').forEach(b => {
+    const p = powerUps[b.dataset.p], left = Math.ceil(((puUntil[p.name] || 0) - Date.now()) / 1000), on = left > 0;
+    b.classList.toggle('on', on);
+    b.disabled = on || state.points < p.cost;
+    b.querySelector('.c').textContent = on ? `${left}s` : fmt(p.cost);
+    b.querySelector('.o').textContent = on ? 'working' : 'power-up';
+  });
   document.querySelectorAll('#shop .item').forEach(b => {
     const u = upgrades[b.dataset.i], c = costOf(u);
     b.disabled = state.points < c;
@@ -582,6 +675,7 @@ function update(){
   const ab = activeBoosts(), bx = $('boost'), autoLeft = Math.ceil((auto.until - Date.now()) / 1000);
   const parts = ab.map(b => `x${b.mult} for ${Math.ceil((b.until - Date.now()) / 1000)}s`);
   if (autoLeft > 0) parts.push(`Auto-click ${autoLeft}s`);
+  const shLeft = Math.ceil((shieldUntil - Date.now()) / 1000); if (shLeft > 0) parts.push(`Shield ${shLeft}s`);
   bx.hidden = !parts.length;
   if (parts.length) bx.textContent = parts.join(' + ');
   const rc = rebirthCost(), rb = $('rebirth');
@@ -688,7 +782,7 @@ let msgT; function showMsg(t){ $('msg').textContent = t; clearTimeout(msgT); msg
 let toastT; function toast(html, rarity){ const t = $('toast'); t.innerHTML = html; t.className = 'toast show' + (rarity ? ' r-' + rarity : ''); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
 
 // ---------- Click effects ----------
-let lastXY = null;
+let lastXY = null, lastHumanClick = 0;
 function clickerCenter(){ const r = $('clicker').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
 const CONFETTI = ['#ff5a5f', '#2ec4b6', '#ffd23f', '#8f6bff', '#3a86ff', '#ff9f1c'];
 const PRESETS = { sparkles: '✨', stars: '⭐', hearts: '💖' };
@@ -717,6 +811,20 @@ function burst(type, x, y, n){
   if (document.querySelectorAll('.pt').length > 160) return;
   const key = type.toLowerCase();
   if (key === 'ring'){ part('ring', x, y, 0, 0, { color: game.buttonColor }); return; }
+  if (key === 'rainbow' || key === 'fireworks'){
+    if (!unlocked(key)){ lockedNote(key); return burst('sparkles', x, y, n); }
+    else if (key === 'rainbow'){
+      for (let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, d = 50 + Math.random() * 110; part('conf', x, y, Math.cos(a) * d, Math.sin(a) * d + 60, { bg: `hsl(${(Date.now() / 6 + i * 36) % 360} 95% 60%)` }); }
+      return;
+    } else {
+      [0, 140, 280].forEach((ms, k) => setTimeout(() => {
+        const fx = x + (Math.random() - .5) * 160, fy = y - 40 - Math.random() * 90;
+        part('ring', fx, fy, 0, 0, { color: `hsl(${Math.random() * 360} 95% 60%)` });
+        for (let i = 0; i < Math.max(8, n); i++){ const a = (i / Math.max(8, n)) * Math.PI * 2; part('conf', fx, fy, Math.cos(a) * 120, Math.sin(a) * 120, { bg: `hsl(${(k * 120 + i * 20) % 360} 95% 60%)` }); }
+      }, ms));
+      return;
+    }
+  }
   for (let i = 0; i < n; i++){
     const a = Math.random() * Math.PI * 2, d = 50 + Math.random() * 100;
     let dx = Math.cos(a) * d, dy = Math.sin(a) * d;
@@ -769,6 +877,7 @@ const SOUNDS = {
   chip: (t, f) => osc('square', f, t, .18, .1),
   soft: (t, f) => osc('sine', f, t, .55, .35),
   pop: t => osc('sine', 420 + Math.random() * 160, t, .09, .3, 900),
+  fanfare: t => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => osc('square', f, t + i * .11, i === 5 ? .5 : .14, .09)),
   coin: t => { osc('square', 988, t, .08, .1); osc('square', 1319, t + .08, .3, .1); },
   laser: t => osc('sawtooth', 1600, t, .22, .1, 180),
   boing: t => osc('sine', 180, t, .35, .35, 620),
@@ -777,7 +886,7 @@ const SOUNDS = {
 };
 SOUNDS.drum = SOUNDS.kick;
 function sound(name, t, f){ const fn = SOUNDS[String(name).toLowerCase()]; if (fn && audio()) fn(t ?? ac.currentTime, f); }
-function sfx(name){ if (game.sound === false || !name || name === 'none') return; sound(name); }
+function sfx(name){ if (game.sound === false || !name || name === 'none') return; if (String(name).toLowerCase() === 'fanfare' && typeof unlocked === 'function' && !unlocked('master')){ lockedNote('master'); name = 'coin'; } sound(name); }
 function prizeTune(){ if (game.sound === false || !audio()) return; [523, 659, 784, 1047].forEach((f, i) => sound('bell', ac.currentTime + i * .1, f)); }
 
 // ---------- Soundtrack grid ----------
@@ -863,6 +972,7 @@ $('mStarter').onclick = () => twice($('mStarter'), 'Starter beat', () => { music
 // ---------- Events ----------
 $('clicker').addEventListener('click', e => doClick(e.clientX, e.clientY, false));
 function doClick(px, py, isAuto){
+  if (!isAuto) lastHumanClick = Date.now();
   if (frozen > 0){ if (!isAuto){ sfx('buzz'); nudge(); } return; }
   if (danger > 0){ if (!isAuto) trapped(px, py); return; }
   const n = perClick(), c = clickerCenter();
@@ -918,6 +1028,26 @@ $('shop').addEventListener('click', e => {
   sfx('coin'); update();
 });
 
+function puText(p){
+  if (p.shield) return `Danger shield for ${p.shield}s`;
+  if (p.autoClick) return `Auto-clicks for ${p.autoClick}s`;
+  if (p.multiplier > 1) return `x${p.multiplier} points for ${p.seconds}s`;
+  return 'Does nothing yet';
+}
+$('powerShop').addEventListener('click', e => {
+  const b = e.target.closest('.item'); if (!b || b.disabled) return;
+  const p = powerUps[b.dataset.p];
+  if (state.points < p.cost || (puUntil[p.name] || 0) > Date.now()) return;
+  state.points -= p.cost;
+  let secs = p.seconds;
+  if (p.shield){ secs = p.shield; shieldUntil = Math.max(shieldUntil, Date.now()) + p.shield * 1000; if (danger > 0) endDanger(); }
+  else if (p.autoClick){ secs = p.autoClick; startAuto(p.autoClick, p.clicksPerSecond); }
+  else if (p.multiplier > 1) boosts.push({ mult: p.multiplier, until: Date.now() + p.seconds * 1000 });
+  puUntil[p.name] = Date.now() + secs * 1000;
+  toast(`<span class="ic">${icon(p.icon)}</span> ${esc(p.name)}! ${esc(puText(p))}`, 'rare');
+  sfx('laser'); const c = clickerCenter(); burst('ring', c.x, c.y); burst('stars', c.x, c.y, 14);
+  update();
+});
 function show(view){
   ['play', 'build', 'music'].forEach(v => {
     $(v).hidden = v !== view;
@@ -926,7 +1056,7 @@ function show(view){
 }
 ['play', 'build', 'music'].forEach(v => $('tab-' + v).onclick = () => show(v));
 $('run').onclick = () => { if (runCode()) setTimeout(() => show('play'), 500); };
-$('resetScore').onclick = () => { state = { points: 0, total: 0, owned: {}, prizes: {}, rebirths: 0 }; boosts = []; stopAuto(); save(); renderAll(); $('ok').textContent = 'Score reset to 0.'; };
+$('resetScore').onclick = () => { state = { points: 0, total: 0, owned: {}, prizes: {}, rebirths: 0 }; boosts = []; puUntil = {}; shieldUntil = 0; stopAuto(); save(); renderAll(); $('ok').textContent = 'Score reset to 0.'; };
 $('example').onclick = () => twice($('example'), 'Start over with example', () => { $('code').value = EXAMPLE; runCode(); });
 $('code').addEventListener('input', () => store.set('cgs-code', $('code').value));
 $('code').addEventListener('keydown', e => {
@@ -1131,6 +1261,7 @@ function setPaused(p){
   else {
     const d = Date.now() - pausedAt;
     boosts.forEach(b => b.until += d); if (auto.until) auto.until += d;
+    Object.keys(puUntil).forEach(k => puUntil[k] += d); if (shieldUntil) shieldUntil += d;
     if (musicWasOn) startMusic();
   }
 }
@@ -1175,7 +1306,7 @@ function dangerTick(dt, newSecond){
     else showWarn(`Frozen! ${Math.ceil(frozen)}`, 'frozen');
   }
   if (danger > 0){ danger -= dt; if (danger <= 0) endDanger(); }
-  else if (newSecond && !frozen && Number(game.dangerChance) > 0 && api.randomChance(Number(game.dangerChance))) startDanger();
+  else if (newSecond && !frozen && shieldUntil <= Date.now() && Number(game.dangerChance) > 0 && api.randomChance(Number(game.dangerChance))) startDanger();
 }
 setInterval(() => {
   if (paused) return;
@@ -1199,7 +1330,7 @@ const GEN = () => Blockly.JavaScript;
 const COLORS = [['🟥 red', '#ff3b30'], ['🟧 orange', '#ff9500'], ['🟨 gold', '#ffd23f'], ['🟩 green', '#34c759'], ['🌊 teal', '#2ec4b6'],
   ['🩵 sky blue', '#5ec8ff'], ['🟦 blue', '#2f6bff'], ['🟪 purple', '#8f6bff'], ['🩷 pink', '#ff4f8b'], ['🟫 brown', '#8b5a2b'],
   ['⬜ white', '#ffffff'], ['⬛ black', '#13213a'], ['🍑 peach', '#ffe9c7'], ['🌙 night', '#1b1440']];
-const SOUNDS_LIST = [['pop', 'pop'], ['coin', 'coin'], ['laser', 'laser'], ['boing', 'boing'], ['kick drum', 'kick'], ['snare', 'snare'], ['clap', 'clap'], ['hi-hat', 'hat']];
+const SOUNDS_LIST = [['pop', 'pop'], ['🎺 fanfare (reward)', 'fanfare'], ['coin', 'coin'], ['laser', 'laser'], ['boing', 'boing'], ['kick drum', 'kick'], ['snare', 'snare'], ['clap', 'clap'], ['hi-hat', 'hat']];
 
 function loadScript(src){
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { s.remove(); rej(); }; document.head.appendChild(s); });
@@ -1322,7 +1453,7 @@ function currentSource(){
 const EXAMPLE_FALLBACK = EXAMPLE;
 const BLOCK_FONT = { family: '"Baloo 2", ui-rounded, system-ui, sans-serif', weight: '700', size: 13 };
 const RARITY_OPTS = [['common', 'common'], ['rare', 'rare'], ['epic', 'epic'], ['legendary', 'legendary']];
-const EFFECT_OPTS = [['sparkles', 'sparkles'], ['confetti', 'confetti'], ['stars', 'stars'], ['hearts', 'hearts'], ['bubbles', 'bubbles'], ['ring', 'ring'], ['tiny clickers', 'clicker'], ['nothing', 'none']];
+const EFFECT_OPTS = [['🌈 rainbow (reward)', 'rainbow'], ['🎆 fireworks (reward)', 'fireworks'], ['sparkles', 'sparkles'], ['confetti', 'confetti'], ['stars', 'stars'], ['hearts', 'hearts'], ['bubbles', 'bubbles'], ['ring', 'ring'], ['tiny clickers', 'clicker'], ['nothing', 'none']];
 function defineGameBlocks(){
   const S = { previousStatement: null, nextStatement: null };
   const set = (type, msg, prop, field, colour, tip) => def(type, Object.assign({ message0: msg, args0: [field], colour, tooltip: tip || '' }, S),
@@ -1341,11 +1472,20 @@ function defineGameBlocks(){
     b => `game.clickSound = ${q(b.getFieldValue('S'))};\n`);
   set('c_minis', 'tiny clickers pop out %1', 'miniClickers', { type: 'field_number', name: 'V', value: 3, min: 0, max: 12 }, 300);
   set('c_shake', 'shake when clicked %1', 'shake', { type: 'field_checkbox', name: 'V', checked: false }, 300);
+  set('c_glow', 'golden glow (reward) %1', 'glow', { type: 'field_checkbox', name: 'V', checked: true }, 300);
+  def('c_numstyle', Object.assign({ message0: 'show big numbers as %1', args0: [{ type: 'field_dropdown', name: 'V', options: [['words (2.5 million)', 'words'], ['exponents (2.5 × 10⁶)', 'exponent'], ['full (2,500,000)', 'full']] }], colour: 45 }, S),
+    b => `game.numberStyle = ${q(b.getFieldValue('V'))};\n`);
   // Shop
   def('c_upgrade', Object.assign({ message0: 'upgrade %1 %2 costs %3 gives + %4 %5', args0: [
     { type: 'field_input', name: 'NAME', text: 'Sprinkles' }, { type: 'field_input', name: 'ICON', text: '✨' }, { type: 'field_number', name: 'COST', value: 15, min: 1 },
     { type: 'field_number', name: 'AMT', value: 1, min: 0 }, { type: 'field_dropdown', name: 'KIND', options: [['per click', 'perClick'], ['per second', 'perSecond']] }], colour: 20, tooltip: 'Something to buy in the shop' }, S),
     b => `addUpgrade(${q(b.getFieldValue('NAME'))}, ${q(b.getFieldValue('ICON'))}, ${Number(b.getFieldValue('COST'))}, { ${b.getFieldValue('KIND')}: ${Number(b.getFieldValue('AMT'))} });\n`);
+  // Power-ups
+  const pu = (type, msg, extraArgs, gen) => def(type, Object.assign({ message0: 'power-up %1 %2 costs %3 ' + msg, args0: [{ type: 'field_input', name: 'NAME', text: 'Sugar Rush' }, { type: 'field_input', name: 'ICON', text: '⚡' }, { type: 'field_number', name: 'COST', value: 100, min: 0 }].concat(extraArgs), colour: 35, tooltip: 'A boost you buy that wears off' }, S),
+    b => `addPowerUp(${q(b.getFieldValue('NAME'))}, ${q(b.getFieldValue('ICON'))}, ${Number(b.getFieldValue('COST'))}, ${gen(b)});\n`);
+  pu('c_pu_boost', 'gives x %4 for %5 seconds', [{ type: 'field_number', name: 'M', value: 2, min: 1 }, { type: 'field_number', name: 'S', value: 20, min: 1 }], b => `{ multiplier: ${Number(b.getFieldValue('M'))}, seconds: ${Number(b.getFieldValue('S'))} }`);
+  pu('c_pu_auto', 'auto-clicks for %4 seconds', [{ type: 'field_number', name: 'S', value: 15, min: 1 }], b => `{ autoClick: ${Number(b.getFieldValue('S'))} }`);
+  pu('c_pu_shield', 'blocks danger for %4 seconds', [{ type: 'field_number', name: 'S', value: 30, min: 1 }], b => `{ shield: ${Number(b.getFieldValue('S'))} }`);
   // Prizes
   def('c_prize', Object.assign({ message0: 'prize %1 %2 at %3 points', args0: [{ type: 'field_input', name: 'NAME', text: 'First Bite' }, { type: 'field_input', name: 'ICON', text: '🥇' }, { type: 'field_number', name: 'GOAL', value: 10, min: 0 }], colour: 290 }, S),
     b => `addPrize(${q(b.getFieldValue('NAME'))}, ${q(b.getFieldValue('ICON'))}, ${Number(b.getFieldValue('GOAL'))});\n`);
@@ -1398,12 +1538,13 @@ function defineGameBlocks(){
     b => [`owns(${q(b.getFieldValue('N'))})`, ORD().FUNCTION_CALL]);
 }
 const TOOLBOX = { kind: 'categoryToolbox', contents: [
-  { kind: 'category', name: 'Game', colour: '45', contents: ['c_name', 'c_points_name', 'c_clicker', 'c_per_click'].map(t => ({ kind: 'block', type: t }))
+  { kind: 'category', name: 'Game', colour: '45', contents: ['c_name', 'c_points_name', 'c_clicker', 'c_per_click', 'c_numstyle'].map(t => ({ kind: 'block', type: t }))
     .concat([{ kind: 'block', type: 'c_color', inputs: { V: SH.color('#ffe9c7') } }]) },
-  { kind: 'category', name: 'Shop', colour: '20', contents: [{ kind: 'block', type: 'c_upgrade' }] },
+  { kind: 'category', name: 'Shop', colour: '20', contents: [{ kind: 'block', type: 'c_upgrade' },
+    { kind: 'block', type: 'c_pu_boost' }, { kind: 'block', type: 'c_pu_auto', fields: { NAME: 'Robot Helper', ICON: '🤖', COST: 250 } }, { kind: 'block', type: 'c_pu_shield', fields: { NAME: 'Oven Mitt', ICON: '🧤', COST: 150 } }] },
   { kind: 'category', name: 'Prizes', colour: '290', contents: [{ kind: 'block', type: 'c_prize' }, { kind: 'block', type: 'c_prize_secret' }] },
   { kind: 'category', name: 'Specials', colour: '160', contents: ['c_bonus_points', 'c_bonus_boost', 'c_bonus_auto', 'c_bonus_prize', 'c_chance_set'].map(t => ({ kind: 'block', type: t })) },
-  { kind: 'category', name: 'Effects', colour: '300', contents: ['c_effect_set', 'c_sound_set', 'c_minis', 'c_shake'].map(t => ({ kind: 'block', type: t })) },
+  { kind: 'category', name: 'Effects', colour: '300', contents: ['c_effect_set', 'c_sound_set', 'c_minis', 'c_shake', 'c_glow'].map(t => ({ kind: 'block', type: t })) },
   { kind: 'category', name: 'Rebirth', colour: '200', contents: [{ kind: 'block', type: 'c_rebirth' }] },
   { kind: 'category', name: 'Danger', colour: '0', contents: [{ kind: 'block', type: 'c_danger' }, { kind: 'block', type: 'c_danger_penalty' }, { kind: 'block', type: 'c_danger_look' }, { kind: 'block', type: 'c_when_trapped' }, { kind: 'block', type: 'c_when_danger' }] },
   { kind: 'category', name: 'Events', colour: '210', contents: ['c_when_clicked', 'c_every_second', 'c_when_rebirth'].map(t => ({ kind: 'block', type: t })) },
@@ -1424,6 +1565,7 @@ function STARTER_BLOCKS(){
     B('c_upgrade', { NAME: 'Sprinkles', ICON: '✨', COST: 15, AMT: 1, KIND: 'perClick' }),
     B('c_upgrade', { NAME: 'Grandma Baker', ICON: '👵', COST: 50, AMT: 1, KIND: 'perSecond' }),
     B('c_upgrade', { NAME: 'Cookie Factory', ICON: '🏭', COST: 400, AMT: 8, KIND: 'perSecond' }),
+    B('c_pu_boost', { NAME: 'Sugar Rush', ICON: '⚡', COST: 100, M: 2, S: 20 }), B('c_pu_auto', { NAME: 'Robot Helper', ICON: '🤖', COST: 250, S: 15 }), B('c_pu_shield', { NAME: 'Oven Mitt', ICON: '🧤', COST: 150, S: 30 }),
     B('c_prize', { NAME: 'First Bite', ICON: '🥇', GOAL: 10 }), B('c_prize', { NAME: 'Snack Time', ICON: '🥛', GOAL: 100 }),
     B('c_prize', { NAME: 'Cookie Monster', ICON: '👾', GOAL: 1000 }), B('c_prize_secret', { NAME: 'Golden Crown', ICON: '👑' }),
     B('c_bonus_points', { R: 'common', NAME: 'Lucky Cookie', N: 25 }), B('c_bonus_boost', { R: 'rare', NAME: 'Lightning Oven', M: 3, S: 10 }),
@@ -1437,6 +1579,139 @@ function STARTER_BLOCKS(){
   const ouch = B('c_when_trapped', {}, { DO: { block: B('x_say', {}, { V: SH.text('Ouch! Too hot!') }) } });
   return { blocks: { languageVersion: 0, blocks: [Object.assign(setup, { x: 20, y: 20 }), Object.assign(clicked, { x: 560, y: 20 }), Object.assign(ouch, { x: 560, y: 320 })] } };
 }
+
+
+// ---------- Clicker quests ----------
+const EX_UPGRADES = ['Sprinkles', 'Grandma Baker', 'Cookie Factory', 'Rocket Oven'];
+const EX_PRIZES = ['First Bite', 'Snack Time', 'Cookie Monster', 'Cookie Legend', 'Golden Crown'];
+const EX_SPECIALS = ['Lucky Cookie', 'Lightning Oven', 'Cookie Storm', 'Robot Hand', 'Golden Crown', 'Milk Splash'];
+const EX_SAYS = ['Golden cookie', 'The grandmas are singing', 'Reborn!', 'Ouch! Too hot'];
+const QUESTS = [
+  { id: 'name', text: 'Give your game a new name', hint: 'Change game.name, or the "game name" block.', check: () => !['Cookie Clicker', 'My Clicker Game', 'My Game'].includes(String(game.name)) },
+  { id: 'clicker', text: 'Change what you click', hint: 'Try an emoji or one of your own pictures.', check: () => !['🍪', '⭐'].includes(String(game.clicker)) },
+  { id: 'colors', text: 'Pick your own colors', hint: 'Change the background or button color.', check: () => String(game.background).toLowerCase() !== '#ffe9c7' || !['#ff8a3d', '#ff9500'].includes(String(game.buttonColor).toLowerCase()) },
+  { id: 'powerup', text: 'Invent your own power-up', hint: 'Add a power-up with a new name, price and boost.', check: () => powerUps.some(p => !['Sugar Rush', 'Robot Helper', 'Oven Mitt'].includes(p.name)) },
+  { id: 'upgrade', text: 'Invent your own upgrade', hint: 'Add an upgrade with a new name and price.', check: () => upgrades.some(u => !EX_UPGRADES.includes(u.name)) },
+  { id: 'prize', text: 'Invent your own prize', hint: 'Add a prize with a new name and goal.', check: () => prizes.some(p => !EX_PRIZES.includes(p.name)) },
+  { id: 'picture', text: 'Use a picture you made', hint: 'Upload a drawing and use its name in your game.', check: () => picturesUsed([game.clicker, game.dangerLook, ...upgrades.map(u => u.icon), ...prizes.map(p => p.icon), ...bonuses.map(b => b.icon)]) },
+  { id: 'special', text: 'Create your own special', hint: 'Add a special with a new name and rarity.', check: () => bonuses.some(b => !EX_SPECIALS.includes(b.name)) },
+  { id: 'say', text: 'Make the game say something new', hint: 'Use say("...") inside an event.', check: () => saidSomethingNew(EX_SAYS) },
+  { id: 'danger', text: 'Design your own danger', hint: 'Change how often, how long, or what it looks like.', check: () => Number(game.dangerChance) > 0 && (String(game.dangerLook) !== '🔥' || Number(game.dangerChance) !== 4 || Number(game.dangerTime) !== 3 || Number(game.dangerFreeze) !== 5 || Number(game.dangerLose) !== 0) },
+  { id: 'beat', text: 'Make your own beat', hint: 'Change the squares on the Music tab, then run your code.', check: () => JSON.stringify(music.grid) !== JSON.stringify(STARTER) && music.grid.some(r => r.some(Boolean)) }
+];
+
+const REWARDS = [
+  { id: 'rainbow', at: 3, icon: '🌈', name: 'Rainbow clicks', code: 'game.clickEffect = "rainbow";' },
+  { id: 'glow', at: 5, icon: '✨', name: 'Golden glow clicker', code: 'game.glow = true;' },
+  { id: 'fireworks', at: 7, icon: '🎆', name: 'Fireworks clicks', code: 'game.clickEffect = "fireworks";' },
+  { id: 'master', at: 99, icon: '👑', name: 'Master builder crown and fanfare', code: 'playSound("fanfare");' }
+];
+function showLocked(t){ showMsg(t); }
+function showRankBadge(){ if (!game) return; const g = $('gameName'); g.textContent = game.name; if (unlocked('master')) g.textContent = '👑 ' + game.name; $('clicker').classList.toggle('glow', !!game.glow && unlocked('glow')); }
+function announceReward(r){ toast(`<span class="ic"><span>${r.icon}</span></span> Reward unlocked: ${esc(r.name)}! Use it in Build.`, 'legendary'); sfx(r.id === 'master' ? 'fanfare' : 'coin'); }
+function celebrateQuest(q){ toast(`<span class="ic"><span>🛠️</span></span> Builder quest done: ${esc(q.text)}!`, 'epic'); prizeTune(); const c = clickerCenter(); burst('confetti', c.x, c.y, 30); }
+function isPlayingActively(){ return Date.now() - lastHumanClick < 15000; }
+function paused_(){ return paused; }
+
+// ---------- Start blank ----------
+const BLANK_CODE = `// ===== MY GAME, FROM SCRATCH! =====
+game.name = "My Game";
+game.pointsName = "points";
+game.clicker = "⭐";
+
+// Now add upgrades, prizes, specials, events and more.
+// The Code cheat sheet has every command.
+`;
+function BLANK_BLOCKS(){
+  const B = (type, fields) => ({ type, fields });
+  return { blocks: { languageVersion: 0, blocks: [Object.assign(chain([B('c_name', { V: 'My Game' }), B('c_points_name', { V: 'points' }), B('c_clicker', { V: '⭐' })]), { x: 20, y: 20 })] } };
+}
+$('blank').onclick = () => twice($('blank'), 'Start blank', () => {
+  if (BK.mode === 'blocks'){
+    store.set(KEYP + 'blocks', JSON.stringify(BLANK_BLOCKS()));
+    if (BK.ws){ BK.ws.clear(); Blockly.serialization.workspaces.load(BLANK_BLOCKS(), BK.ws); }
+  } else $('code').value = BLANK_CODE;
+  $('resetScore').onclick();
+  runCode();
+  $('ok').textContent = 'A blank game! Add your own ideas, then tap Run my code.';
+});
+
+// ---------- Builder quests + builder break ----------
+// Small build missions that check themselves off when the code runs, plus a gentle
+// "time to build" banner after a few minutes of only playing.
+let questDone = readJSON(KEYP + 'quests', {});
+let playSeconds = +(store.get(KEYP + 'playsec') || 0), lastSourceKey = store.get(KEYP + 'srckey') || '';
+const BREAK_AFTER = 300;
+function sourceText(){ return BK.mode === 'blocks' ? (store.get(KEYP + 'gen') || '') : $('code').value; }
+function saidSomethingNew(known){
+  const re = /say\((["'`])((?:\\.|(?!\1).)*)\1/g; let m;
+  const src = sourceText();
+  while ((m = re.exec(src))){ const t = m[2].replace(/\\(.)/g, '$1').trim(); if (t && !known.some(k => t.startsWith(k))) return true; }
+  return false;
+}
+function picturesUsed(looks){ const ks = Object.keys(images); return looks.some(l => ks.includes(String(l ?? '').trim().toLowerCase())); }
+function nextQuest(){ return QUESTS.find(q => !questDone[q.id]); }
+
+// ---------- Quest rewards: finishing quests unlocks new things to use in code ----------
+const RANKS = [[0, 'Rookie builder'], [3, 'Builder'], [5, 'Pro builder'], [7, 'Expert builder'], [99, 'Master builder']];
+function questCount(){ return QUESTS.filter(q => questDone[q.id]).length; }
+function unlocked(id){ const r = REWARDS.find(x => x.id === id); return !!r && questCount() >= Math.min(r.at, QUESTS.length); }
+function rankName(){ const n = questCount(); if (n >= QUESTS.length) return 'Master builder'; let name = RANKS[0][1]; RANKS.forEach(([at, nm]) => { if (n >= at) name = nm; }); return name; }
+const lockedSaid = {};
+function lockedNote(id){
+  const r = REWARDS.find(x => x.id === id); if (!r || lockedSaid[id]) return;
+  lockedSaid[id] = true;
+  const need = Math.min(r.at, QUESTS.length);
+  showLocked(`🔒 ${r.name} unlocks after ${need} Builder quests. You have ${questCount()}.`);
+}
+function renderRewards(){
+  const n = questCount();
+  $('rwList').innerHTML = REWARDS.map(r => { const at = Math.min(r.at, QUESTS.length), on = n >= at;
+    return `<div class="rw ${on ? '' : 'locked'}"><span class="rwi">${on ? r.icon : '🔒'}</span><span>${esc(r.name)} <small>${on ? 'Unlocked! Use: <code>' + esc(r.code) + '</code>' : `Finish ${at} quests to unlock`}</small></span></div>`; }).join('');
+  $('rankName').textContent = rankName();
+}
+function renderQuests(){
+  const done = QUESTS.filter(q => questDone[q.id]).length;
+  $('qCount').textContent = `${done} of ${QUESTS.length}`;
+  $('qBar').style.width = (done / QUESTS.length * 100) + '%';
+  renderRewards();
+  if (typeof showRankBadge === 'function') showRankBadge();
+  $('qList').innerHTML = QUESTS.map(q => `<li class="${questDone[q.id] ? 'done' : ''}"><span class="qmark" aria-hidden="true">${questDone[q.id] ? '✓' : ''}</span><span>${esc(q.text)}${questDone[q.id] ? '' : `<small>${esc(q.hint)}</small>`}</span></li>`).join('');
+}
+function markQuest(id){
+  if (questDone[id]) return;
+  const q = QUESTS.find(x => x.id === id); if (!q) return;
+  const before = REWARDS.filter(r => unlocked(r.id)).map(r => r.id);
+  questDone[id] = true; store.set(KEYP + 'quests', JSON.stringify(questDone));
+  renderQuests(); celebrateQuest(q);
+  const fresh = REWARDS.find(r => unlocked(r.id) && !before.includes(r.id));
+  if (fresh) setTimeout(() => announceReward(fresh), 2800);
+}
+let questTimer = 0;
+function queueQuestCheck(){
+  clearTimeout(questTimer);
+  questTimer = setTimeout(() => {
+    QUESTS.forEach(q => { try { if (!questDone[q.id] && q.check && q.check()) markQuest(q.id); } catch(e){} });
+    const key = String(sourceText().length) + ':' + sourceText().slice(-400);
+    if (key !== lastSourceKey){ lastSourceKey = key; store.set(KEYP + 'srckey', key); playSeconds = 0; hideBreak(); }
+  }, 50);
+}
+function hideBreak(){ $('builderBreak').hidden = true; }
+function showBreak(){
+  const q = nextQuest();
+  $('bbText').textContent = q ? `Next quest: ${q.text}` : 'Try changing something new in your game!';
+  $('builderBreak').hidden = false;
+}
+$('bbGo').onclick = () => { hideBreak(); playSeconds = 0; $('tab-build').click(); };
+$('bbLater').onclick = () => { hideBreak(); playSeconds = BREAK_AFTER - 120; };
+$('qResetBtn').onclick = () => twice($('qResetBtn'), 'Reset quests', () => { questDone = {}; store.set(KEYP + 'quests', '{}'); renderQuests(); });
+setInterval(() => {
+  if ($('play').hidden || paused_() || !isPlayingActively()) return;
+  playSeconds++;
+  if (playSeconds % 10 === 0) store.set(KEYP + 'playsec', playSeconds);
+  if (playSeconds >= BREAK_AFTER && $('builderBreak').hidden) showBreak();
+}, 1000);
+renderQuests();
 
 $('code').value = store.get('cgs-code') || EXAMPLE;
 renderPics();
@@ -1488,7 +1763,42 @@ $('run').addEventListener('click', () => setExpanded(false));
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('editorCard').classList.contains('expanded')) setExpanded(false); });
 ['play', 'music'].forEach(v => $('tab-' + v).addEventListener('click', () => setExpanded(false)));
 
+// ---------- "Run my code" reminder when going back to Play with unrun changes ----------
+var lastRunSrc; // declared with var so the first automatic run (earlier in this file) can set it
+function sourceNow(){
+  if (BK.mode === 'blocks') return BK.defined ? blocksToCode() : lastRunSrc;
+  return $('code').value.replace(/[\u201C\u201D\u201E\u2033]/g, '"').replace(/[\u2018\u2019\u201A\u2032]/g, "'");
 }
+function checkUnrun(){ if (lastRunSrc != null && sourceNow() !== lastRunSrc) $('runPrompt').hidden = false; }
+$('tab-play').addEventListener('click', () => setTimeout(checkUnrun, 0));
+$('rpRun').onclick = () => { $('runPrompt').hidden = true; runCode(); };
+$('rpLater').onclick = () => { $('runPrompt').hidden = true; };
+
+}
+</script>
+<script>
+// "Are you using this at an appropriate time?" check, once per visit (per browser tab session)
+(() => {
+  const gate = document.getElementById('timeGate'); if (!gate) return;
+  let ok = false; try { ok = sessionStorage.getItem('gs-time-ok') === '1'; } catch(e){}
+  if (ok){ gate.remove(); return; }
+  document.documentElement.style.overflow = 'hidden';
+  const input = document.getElementById('tgInput'), msg = document.getElementById('tgMsg');
+  setTimeout(() => input.focus(), 50);
+  const YES = /^(y+e*s+|y+a+s+|y+e+a+h*|y+a+h*|y+e+p+|y+u+p+|y|ye|sure|ok|okay|k|kk|of course|ofc|absolutely|definitely|totally|correct|right|affirmative|true|yes please|uh huh|uhhuh|mhm|si|oui|ja|hai|i am|im|it is|yes i am|yes it is|yeah i am|yep i am|of course i am)$/;
+  const NO = /\b(no+|nope|nah|not|nay|never)\b/;
+  document.getElementById('tgForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const a = input.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (NO.test(a)){ msg.style.color = '#b8325f'; msg.textContent = "OK! Come back when it's a good time 👋"; input.value = ''; return; }
+    if (YES.test(a) || /^(yes|yeah|yep|yup|sure|of course|absolutely) /.test(a)){
+      try { sessionStorage.setItem('gs-time-ok', '1'); } catch(e){}
+      document.documentElement.style.overflow = ''; gate.remove(); return;
+    }
+    msg.style.color = '#13213a'; msg.textContent = a ? 'Type yes to keep going.' : 'Type your answer first.';
+    input.select();
+  });
+})();
 </script>
 </body>
 </html>
