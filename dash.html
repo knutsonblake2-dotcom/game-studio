@@ -293,6 +293,10 @@ game.sky2 = "#c9f0ff";</dt><dd>Sky colors, top and bottom. Also groundColor, blo
           <dt>game.trail = "#ffffff";</dt><dd>Color of the trail behind you. Use "none" to hide it.</dd>
           <dt>game.crashColor = "#ffd23f";</dt><dd>Color of the splat when you crash.</dd>
           <dt>game.hat = "🎩";</dt><dd>A hat for your player. A Builder quest reward!</dd>
+          <dt>game.doubleJump = true;</dt><dd>🔒 Reward power: tap again in the air for one more jump.</dd>
+          <dt>game.magnet = true;</dt><dd>🔒 Reward power: grab coins from farther away.</dd>
+          <dt>shield(2);</dt><dd>🔒 Reward power: spikes can't hurt you for 2 seconds. Put it inside an event, like whenCoin.</dd>
+          <dt>slowMotion(1);</dt><dd>🔒 Reward power: the whole game slows down for 1 second.</dd>
           <dt>level(` ... `);</dt><dd>Draw your level with letters. The bottom line is the ground. See "Level letters". Or draw it with taps on the Level tab!</dd>
           <dt>addTile("L", "🔥", "deadly");</dt><dd>Make your own tile. Look can be an emoji, picture name or color. Types: "solid", "deadly", "coin", "bounce", "decoration".</dd>
           <dt>whenJump(function() { ... });</dt><dd>Runs every jump. Also: whenCrash, whenCoin, whenFinish, everySecond.</dd>
@@ -507,11 +511,11 @@ function step(s, pressed, dt, ev){
     else return die(s, ev);
   }
   if (s.mode === 'cube' && pressed && s.onGround){
-    s.vy = JV * s.gs; s.onGround = false; ev('jump');
+    s.vy = JV * s.gs; s.onGround = false; s.jt = s.t; ev('jump');
   }
   if (s.y < -4 || s.y > LH + 4) return die(s, ev);
   // special tiles
-  const px = s.x + .12, py = s.y + .12, pw = .76;
+  const px = s.x + .12, py = s.y + .12, pw = .76, mg = game.magnet && powerOk('hat') ? 1.5 : 0;
   for (let c = Math.floor(s.x) - 1; c <= Math.floor(s.x) + 2; c++) for (let ty = Math.floor(s.y) - 3; ty <= Math.floor(s.y) + 3; ty++){
     const d = tileAt(c, ty); if (!d || d.type === 'solid' || d.type === 'decoration') continue;
     const key = c + ',' + ty;
@@ -520,11 +524,11 @@ function step(s, pressed, dt, ev){
         let box = [c + .15, ty + .15, .7, .7];
         if (d.look === '@spikeUp') box = [c + .3, ty, .4, .55];
         if (d.look === '@spikeDown') box = [c + .3, ty + .45, .4, .55];
-        if (hit(px, py, pw, pw, ...box)) return die(s, ev);
+        if (hit(px, py, pw, pw, ...box)){ if ((s.shield || 0) > s.t) break; return die(s, ev); }
         break;
       }
       case 'coin':
-        if (!s.coins.has(key) && hit(s.x, s.y, 1, 1, c + .15, ty + .15, .7, .7)){ s.coins.add(key); ev('coin', { c, y: ty }); }
+        if (!s.coins.has(key) && hit(s.x, s.y, 1, 1, c + .15 - mg, ty + .15 - mg, .7 + mg * 2, .7 + mg * 2)){ s.coins.add(key); ev('coin', { c, y: ty }); }
         break;
       case 'bounce':
         if (!s.used.has(key) && hit(s.x, s.y, 1, 1, c, ty, 1, .45)){ s.used.add(key); s.vy = JV * 1.4 * s.gs; s.onGround = false; ev('pad', { c, y: ty }); }
@@ -543,6 +547,11 @@ function step(s, pressed, dt, ev){
         else if (d.type === 'checkpoint') ev('checkpoint');
         else if (d.type === 'finish'){ s.won = true; ev('finish'); return; }
     }
+  }
+  // double jump power: one extra jump in the air
+  if (s.onGround) s.dj = false;
+  else if (s.mode === 'cube' && game.doubleJump && !s.dj && s.pressBuf > 0 && s.t - (s.jt ?? -9) > .2 && powerOk('rainbow')){
+    s.dj = true; s.pressBuf = 0; s.jt = s.t; s.vy = JV * .9 * s.gs; ev('jump');
   }
   if (s.x >= LW + 1){ s.won = true; ev('finish'); }
 }
@@ -623,6 +632,8 @@ const api = {
   say(text){ messages.push({ text: String(text), t: 2.4 }); if (messages.length > 3) messages.shift(); },
   playSound(name){ sfx(name); },
   getCoins(){ return run ? run.coins.size : 0; },
+  shield(sec){ if (!powerOk('splat') || !run) return; run.shield = run.t + (Number(sec) || 2); },
+  slowMotion(sec){ if (!powerOk('master')) return; slowUntil = performance.now() + (Number(sec) || 1) * 1000; },
   getAttempts(){ return attempts; },
   getProgress(){ return progress(); },
   randomChance(p){ return Math.random() * 100 < p; },
@@ -793,6 +804,8 @@ function draw(){
       cx.restore();
       drawLook(game.player, sx(run.x) + T * .15, sy(run.y) - T * .05, T * .7, run.rot);
     } else drawLook(game.player, sx(run.x), sy(run.y), T, run.rot);
+    if ((run.shield || 0) > run.t){ cx.strokeStyle = 'rgba(127,212,255,.95)'; cx.lineWidth = 4; cx.beginPath(); cx.arc(sx(run.x + .5), sy(run.y) + T / 2, T * .75, 0, 7); cx.stroke(); }
+    if (slowUntil > perfNow){ cx.fillStyle = 'rgba(143,107,255,.12)'; cx.fillRect(0, 0, cv.clientWidth, cv.clientHeight); }
     if (game.hat){
       if (unlocked('hat')) drawLook(game.hat, sx(run.x) + T * .15 * (run.mode === 'fly' ? 1 : 0), sy(run.y) - T * .62 * run.gs + (run.gs < 0 ? T * 1.24 : 0), T * .7, run.gs < 0 ? Math.PI : 0);
       else lockedNote('hat');
@@ -835,12 +848,13 @@ function draw(){
 
 // ---------- Loop ----------
 let last = 0, held = false;
+let slowUntil = 0;
 function frame(t){
   const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; perfNow = t;
   if (!$('play').hidden){
     if (mode === 'playing' && run){
       if (!run.dead && !run.won){
-        let left = dt;
+        let left = slowUntil > t ? dt * .5 : dt;
         while (left > 0){ const h = Math.min(1 / 240, left); step(run, held, h, onEvent); left -= h; if (run.dead || run.won) break; }
         if (!run.dead){
           if (run.mode === 'cube'){
@@ -1388,6 +1402,12 @@ function defineGameBlocks(){
     b => `game.speed = game.speed + (${GEN().valueToCode(b, 'V', ORD().NONE) || 1});\n`);
   def('d_set_player', Object.assign({ message0: 'change player to %1', args0: [{ type: 'field_input', name: 'V', text: '🐣' }], colour: 330 }, S),
     b => `game.player = ${q(b.getFieldValue('V'))};\n`);
+  def('d_doublejump', Object.assign({ message0: 'double jump power (reward)', colour: 50 }, S), () => 'game.doubleJump = true;\n');
+  def('d_magnet', Object.assign({ message0: 'coin magnet power (reward)', colour: 50 }, S), () => 'game.magnet = true;\n');
+  def('d_shield', Object.assign({ message0: 'shield for %1 seconds (reward)', args0: [{ type: 'input_value', name: 'V', check: 'Number' }], colour: 50, tooltip: "Spikes can't hurt you for a while" }, S),
+    b => `shield(${GEN().valueToCode(b, 'V', ORD().NONE) || 2});\n`);
+  def('d_slowmo', Object.assign({ message0: 'slow motion for %1 seconds (reward)', args0: [{ type: 'input_value', name: 'V', check: 'Number' }], colour: 50 }, S),
+    b => `slowMotion(${GEN().valueToCode(b, 'V', ORD().NONE) || 1});\n`);
   def('d_coins', { message0: 'my coins', output: 'Number', colour: 260 }, () => ['getCoins()', ORD().FUNCTION_CALL]);
   def('d_attempts', { message0: 'my attempts', output: 'Number', colour: 260 }, () => ['getAttempts()', ORD().FUNCTION_CALL]);
   def('d_progress', { message0: 'my progress %', output: 'Number', colour: 260 }, () => ['getProgress()', ORD().FUNCTION_CALL]);
@@ -1395,6 +1415,8 @@ function defineGameBlocks(){
 const TOOLBOX = { kind: 'categoryToolbox', contents: [
   { kind: 'category', name: 'Game', colour: '45', contents: ['d_name', 'd_player', 'd_speed', 'd_jump', 'd_gravity', 'd_music', 'd_hat', 'd_rainbow'].map(t => ({ kind: 'block', type: t }))
     .concat([{ kind: 'block', type: 'd_color', inputs: { V: SH.color('#5ec8ff') } }]) },
+  { kind: 'category', name: 'Rewards', colour: '50', contents: [{ kind: 'label', text: 'Finish Builder quests to unlock these' }, { kind: 'block', type: 'd_doublejump' }, { kind: 'block', type: 'd_magnet' },
+    { kind: 'block', type: 'd_shield', inputs: { V: SH.num(2) } }, { kind: 'block', type: 'd_slowmo', inputs: { V: SH.num(1) } }, { kind: 'block', type: 'd_rainbow' }, { kind: 'block', type: 'd_hat' }] },
   { kind: 'category', name: 'Tiles', colour: '20', contents: [{ kind: 'block', type: 'd_tile' }] },
   { kind: 'category', name: 'Level', colour: '120', contents: [
     { kind: 'block', type: 'd_level', inputs: { ROWS: { block: chain([{ type: 'd_row', fields: { ROW: '' } }, { type: 'd_row', fields: { ROW: '       ^      ^^      F' } }, { type: 'd_row', fields: { ROW: '========================' } }]) } } },
@@ -1444,10 +1466,10 @@ const QUESTS = [
 ];
 
 const REWARDS = [
-  { id: 'rainbow', at: 3, icon: '🌈', name: 'Rainbow trail', code: 'game.trail = "rainbow";' },
-  { id: 'hat', at: 5, icon: '🎩', name: 'Hats for your player', code: 'game.hat = "🎩";' },
-  { id: 'splat', at: 7, icon: '🎨', name: 'Rainbow crash splat', code: 'game.crashColor = "rainbow";' },
-  { id: 'master', at: 99, icon: '👑', name: 'Master builder crown and fanfare', code: 'playSound("fanfare");' }
+  { id: 'rainbow', at: 3, icon: '🌈', name: 'Double jump power + rainbow trail', code: 'game.doubleJump = true;  // tap again in the air\ngame.trail = "rainbow";' },
+  { id: 'hat', at: 5, icon: '🧲', name: 'Coin magnet power + hats', code: 'game.magnet = true;  // grab coins from farther away\ngame.hat = "🎩";' },
+  { id: 'splat', at: 7, icon: '🛡️', name: 'Shield power + rainbow splat', code: 'whenCoin(function() {\n  shield(2);  // spikes can\'t hurt you for 2 seconds\n});\ngame.crashColor = "rainbow";' },
+  { id: 'master', at: 99, icon: '👑', name: 'Slow motion power + crown and fanfare', code: 'whenJump(function() {\n  slowMotion(1);  // everything slows down for 1 second\n});\nplaySound("fanfare");' }
 ];
 function showLocked(t){ api.say(t); }
 function showRankBadge(){ if (!game) return; const g = $('gameName'); g.textContent = (unlocked('master') ? '👑 ' : '') + game.name; }
@@ -1502,6 +1524,8 @@ function questCount(){ return QUESTS.filter(q => questDone[q.id]).length; }
 function unlocked(id){ const r = REWARDS.find(x => x.id === id); return !!r && questCount() >= Math.min(r.at, QUESTS.length); }
 function rankName(){ const n = questCount(); if (n >= QUESTS.length) return 'Master builder'; let name = RANKS[0][1]; RANKS.forEach(([at, nm]) => { if (n >= at) name = nm; }); return name; }
 const lockedSaid = {};
+// Powers from rewards only work once unlocked; otherwise they explain how to unlock them
+function powerOk(id){ if (unlocked(id)) return true; lockedNote(id); return false; }
 function lockedNote(id){
   const r = REWARDS.find(x => x.id === id); if (!r || lockedSaid[id]) return;
   lockedSaid[id] = true;
@@ -1511,7 +1535,7 @@ function lockedNote(id){
 function renderRewards(){
   const n = questCount();
   $('rwList').innerHTML = REWARDS.map(r => { const at = Math.min(r.at, QUESTS.length), on = n >= at;
-    return `<div class="rw ${on ? '' : 'locked'}"><span class="rwi">${on ? r.icon : '🔒'}</span><span>${esc(r.name)} <small>${on ? 'Unlocked! Use: <code>' + esc(r.code) + '</code>' : `Finish ${at} quests to unlock`}</small></span></div>`; }).join('');
+    return `<div class="rw ${on ? '' : 'locked'}"><span class="rwi">${on ? r.icon : '🔒'}</span><span>${esc(r.name)} <small>${on ? 'Unlocked! Use: <code>' + esc(r.code).replace(/\n/g, '<br>') + '</code>' : `Finish ${at} quests to unlock`}</small></span></div>`; }).join('');
   $('rankName').textContent = rankName();
 }
 function renderQuests(){

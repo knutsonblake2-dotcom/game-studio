@@ -377,6 +377,11 @@ body.noscroll{overflow:hidden}
           <dt>whenRebirth(function() { ... });</dt><dd>Code that runs after a rebirth. getRebirths() tells you how many.</dd>
           <dt>effect("ring");</dt><dd>Make an effect happen right now (great inside whenClicked).</dd>
           <dt>playSound("laser");</dt><dd>Play a sound right now.</dd>
+          <dt>game.luckyChance = 10;
+game.luckyPower = 5;</dt><dd>🔒 Reward power: 10 out of 100 clicks are worth 5 times more.</dd>
+          <dt>game.combo = 3;</dt><dd>🔒 Reward power: clicking fast builds a bonus, up to x3.</dd>
+          <dt>frenzy(10);</dt><dd>🔒 Reward power: x7 points for 10 seconds. Use it inside an event.</dd>
+          <dt>game.interest = 1;</dt><dd>🔒 Reward power: every 10 seconds, earn 1% of the points you have (5% at most).</dd>
         </dl>
       </div>
     </div>
@@ -577,7 +582,8 @@ const api = {
   },
   whenDanger(fn){ if (typeof fn === 'function') dangerFns.push(fn); },
   whenTrapped(fn){ if (typeof fn === 'function') trappedFns.push(fn); },
-  getRebirths(){ return state.rebirths || 0; }
+  getRebirths(){ return state.rebirths || 0; },
+  frenzy(sec){ if (!powerOk('fireworks')) return; sec = Math.max(1, Math.min(60, Number(sec) || 10)); boosts.push({ mult: 7, until: Date.now() + sec * 1000 }); showMsg(`FRENZY! x7 for ${sec} seconds`); sfx('laser'); }
 };
 
 const costOf = u => Math.ceil(u.cost * Math.pow(game.costGrowth || 1.15, api.owns(u.name)));
@@ -971,19 +977,31 @@ $('mStarter').onclick = () => twice($('mStarter'), 'Starter beat', () => { music
 
 // ---------- Events ----------
 $('clicker').addEventListener('click', e => doClick(e.clientX, e.clientY, false));
+let combo = 1, comboT = 0;
 function doClick(px, py, isAuto){
   if (!isAuto) lastHumanClick = Date.now();
   if (frozen > 0){ if (!isAuto){ sfx('buzz'); nudge(); } return; }
   if (danger > 0){ if (!isAuto) trapped(px, py); return; }
-  const n = perClick(), c = clickerCenter();
+  let n = perClick(), tag = '';
+  const c = clickerCenter();
   lastXY = { x: px || c.x, y: py || c.y };
+  // combo power: fast clicks build a multiplier
+  if (!isAuto && Number(game.combo) > 1 && powerOk('glow')){
+    const now = Date.now();
+    combo = now - comboT < 600 ? Math.min(Math.min(10, Number(game.combo)), combo + .1) : 1; comboT = now;
+    if (combo > 1.05){ n *= combo; tag = ` combo x${combo.toFixed(1)}`; }
+  }
+  // lucky clicks power: some clicks are worth much more
+  if (Number(game.luckyChance) > 0 && powerOk('rainbow') && Math.random() * 100 < Math.min(100, Number(game.luckyChance))){
+    n *= Math.max(1, Math.min(100, Number(game.luckyPower) || 5)); tag = ' LUCKY!';
+  }
   api.addPoints(n);
   burst(game.clickEffect, lastXY.x, lastXY.y, isAuto ? Math.ceil((Number(game.effectAmount) || 10) / 3) : game.effectAmount);
   minis(c.x, c.y, isAuto ? Math.min(1, Number(game.miniClickers) || 0) : game.miniClickers);
   sfx(game.clickSound);
   if (game.showNumbers !== false){
     const f = document.createElement('div');
-    f.className = 'float'; f.textContent = `+${fmt(n)}`;
+    f.className = 'float'; f.textContent = `+${fmt(n)}${tag}`;
     f.style.left = (lastXY.x - 20 + Math.random() * 30) + 'px';
     f.style.top = (lastXY.y - 40) + 'px';
     document.body.appendChild(f); setTimeout(() => f.remove(), 950);
@@ -1315,6 +1333,11 @@ setInterval(() => {
   if (ps) api.addPoints(ps / 10);
   autoTick();
   if (++ticks % 10 === 0){ secondFns.forEach(fn => safe(fn)); save(); }
+  // interest power: every 10 seconds, earn a slice of what you have (5% at most)
+  if (ticks % 100 === 0 && Number(game.interest) > 0 && powerOk('master')){
+    const earned = state.points * Math.min(5, Number(game.interest)) / 100;
+    if (earned >= 1){ api.addPoints(earned); showMsg(`Interest! +${fmt(earned)}`); }
+  }
   checkPrizes(); update();
 }, 100);
 addEventListener('pagehide', save);
@@ -1472,6 +1495,12 @@ function defineGameBlocks(){
     b => `game.clickSound = ${q(b.getFieldValue('S'))};\n`);
   set('c_minis', 'tiny clickers pop out %1', 'miniClickers', { type: 'field_number', name: 'V', value: 3, min: 0, max: 12 }, 300);
   set('c_shake', 'shake when clicked %1', 'shake', { type: 'field_checkbox', name: 'V', checked: false }, 300);
+  def('c_lucky', Object.assign({ message0: 'lucky clicks: %1 out of 100 are worth %2 times more (reward)', args0: [{ type: 'field_number', name: 'C', value: 10, min: 0, max: 100 }, { type: 'field_number', name: 'P', value: 5, min: 1, max: 100 }], colour: 50 }, S),
+    b => `game.luckyChance = ${Number(b.getFieldValue('C'))};\ngame.luckyPower = ${Number(b.getFieldValue('P'))};\n`);
+  set('c_combo', 'combo clicks up to x %1 (reward)', 'combo', { type: 'field_number', name: 'V', value: 3, min: 1, max: 10, precision: .5 }, 50, 'Clicking fast builds a bonus');
+  def('c_frenzy', Object.assign({ message0: 'frenzy: x7 points for %1 seconds (reward)', args0: [{ type: 'input_value', name: 'V', check: 'Number' }], colour: 50 }, S),
+    b => `frenzy(${GEN().valueToCode(b, 'V', ORD().NONE) || 10});\n`);
+  set('c_interest', 'earn %1 % interest every 10 seconds (reward)', 'interest', { type: 'field_number', name: 'V', value: 1, min: 0, max: 5, precision: .5 }, 50);
   set('c_glow', 'golden glow (reward) %1', 'glow', { type: 'field_checkbox', name: 'V', checked: true }, 300);
   def('c_numstyle', Object.assign({ message0: 'show big numbers as %1', args0: [{ type: 'field_dropdown', name: 'V', options: [['words (2.5 million)', 'words'], ['exponents (2.5 × 10⁶)', 'exponent'], ['full (2,500,000)', 'full']] }], colour: 45 }, S),
     b => `game.numberStyle = ${q(b.getFieldValue('V'))};\n`);
@@ -1544,6 +1573,8 @@ const TOOLBOX = { kind: 'categoryToolbox', contents: [
     { kind: 'block', type: 'c_pu_boost' }, { kind: 'block', type: 'c_pu_auto', fields: { NAME: 'Robot Helper', ICON: '🤖', COST: 250 } }, { kind: 'block', type: 'c_pu_shield', fields: { NAME: 'Oven Mitt', ICON: '🧤', COST: 150 } }] },
   { kind: 'category', name: 'Prizes', colour: '290', contents: [{ kind: 'block', type: 'c_prize' }, { kind: 'block', type: 'c_prize_secret' }] },
   { kind: 'category', name: 'Specials', colour: '160', contents: ['c_bonus_points', 'c_bonus_boost', 'c_bonus_auto', 'c_bonus_prize', 'c_chance_set'].map(t => ({ kind: 'block', type: t })) },
+  { kind: 'category', name: 'Rewards', colour: '50', contents: [{ kind: 'label', text: 'Finish Builder quests to unlock these' }, { kind: 'block', type: 'c_lucky' }, { kind: 'block', type: 'c_combo' },
+    { kind: 'block', type: 'c_frenzy', inputs: { V: SH.num(10) } }, { kind: 'block', type: 'c_interest' }, { kind: 'block', type: 'c_glow' }] },
   { kind: 'category', name: 'Effects', colour: '300', contents: ['c_effect_set', 'c_sound_set', 'c_minis', 'c_shake', 'c_glow'].map(t => ({ kind: 'block', type: t })) },
   { kind: 'category', name: 'Rebirth', colour: '200', contents: [{ kind: 'block', type: 'c_rebirth' }] },
   { kind: 'category', name: 'Danger', colour: '0', contents: [{ kind: 'block', type: 'c_danger' }, { kind: 'block', type: 'c_danger_penalty' }, { kind: 'block', type: 'c_danger_look' }, { kind: 'block', type: 'c_when_trapped' }, { kind: 'block', type: 'c_when_danger' }] },
@@ -1601,10 +1632,10 @@ const QUESTS = [
 ];
 
 const REWARDS = [
-  { id: 'rainbow', at: 3, icon: '🌈', name: 'Rainbow clicks', code: 'game.clickEffect = "rainbow";' },
-  { id: 'glow', at: 5, icon: '✨', name: 'Golden glow clicker', code: 'game.glow = true;' },
-  { id: 'fireworks', at: 7, icon: '🎆', name: 'Fireworks clicks', code: 'game.clickEffect = "fireworks";' },
-  { id: 'master', at: 99, icon: '👑', name: 'Master builder crown and fanfare', code: 'playSound("fanfare");' }
+  { id: 'rainbow', at: 3, icon: '🍀', name: 'Lucky clicks power + rainbow clicks', code: 'game.luckyChance = 10;  // 10 out of 100 clicks...\ngame.luckyPower = 5;   // ...are worth 5 times more\ngame.clickEffect = "rainbow";' },
+  { id: 'glow', at: 5, icon: '🔥', name: 'Combo power + golden glow', code: 'game.combo = 3;  // clicking fast builds up to x3\ngame.glow = true;' },
+  { id: 'fireworks', at: 7, icon: '🤑', name: 'Frenzy power + fireworks clicks', code: 'whenClicked(function() {\n  if (randomChance(1)) {\n    frenzy(10);  // x7 points for 10 seconds\n  }\n});\ngame.clickEffect = "fireworks";' },
+  { id: 'master', at: 99, icon: '👑', name: 'Interest power + crown and fanfare', code: 'game.interest = 1;  // earn 1% of your points every 10 seconds\nplaySound("fanfare");' }
 ];
 function showLocked(t){ showMsg(t); }
 function showRankBadge(){ if (!game) return; const g = $('gameName'); g.textContent = game.name; if (unlocked('master')) g.textContent = '👑 ' + game.name; $('clicker').classList.toggle('glow', !!game.glow && unlocked('glow')); }
@@ -1658,6 +1689,8 @@ function questCount(){ return QUESTS.filter(q => questDone[q.id]).length; }
 function unlocked(id){ const r = REWARDS.find(x => x.id === id); return !!r && questCount() >= Math.min(r.at, QUESTS.length); }
 function rankName(){ const n = questCount(); if (n >= QUESTS.length) return 'Master builder'; let name = RANKS[0][1]; RANKS.forEach(([at, nm]) => { if (n >= at) name = nm; }); return name; }
 const lockedSaid = {};
+// Powers from rewards only work once unlocked; otherwise they explain how to unlock them
+function powerOk(id){ if (unlocked(id)) return true; lockedNote(id); return false; }
 function lockedNote(id){
   const r = REWARDS.find(x => x.id === id); if (!r || lockedSaid[id]) return;
   lockedSaid[id] = true;
@@ -1667,7 +1700,7 @@ function lockedNote(id){
 function renderRewards(){
   const n = questCount();
   $('rwList').innerHTML = REWARDS.map(r => { const at = Math.min(r.at, QUESTS.length), on = n >= at;
-    return `<div class="rw ${on ? '' : 'locked'}"><span class="rwi">${on ? r.icon : '🔒'}</span><span>${esc(r.name)} <small>${on ? 'Unlocked! Use: <code>' + esc(r.code) + '</code>' : `Finish ${at} quests to unlock`}</small></span></div>`; }).join('');
+    return `<div class="rw ${on ? '' : 'locked'}"><span class="rwi">${on ? r.icon : '🔒'}</span><span>${esc(r.name)} <small>${on ? 'Unlocked! Use: <code>' + esc(r.code).replace(/\n/g, '<br>') + '</code>' : `Finish ${at} quests to unlock`}</small></span></div>`; }).join('');
   $('rankName').textContent = rankName();
 }
 function renderQuests(){
