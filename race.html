@@ -157,7 +157,13 @@ body.noscroll{overflow:hidden}
 @media(max-width:820px){.build{grid-template-columns:minmax(0,1fr)}textarea{min-height:460px}.controls .tip{margin-left:0}}
 @media(prefers-reduced-motion:reduce){.cell{transition:none}}
 .raceplay{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:stretch}
-.raceplay .stage{aspect-ratio:16/10;background:#34c759}
+.raceplay .stage{aspect-ratio:auto;height:clamp(340px,calc(100dvh - 210px),820px);background:#34c759}
+body.bigplay{overflow:hidden}
+body.bigplay .console{position:fixed;inset:0;z-index:60;margin:0;border-radius:0;border-width:0;overflow:auto;padding-top:env(safe-area-inset-top)}
+body.bigplay .console .marquee{display:none}
+body.bigplay .raceplay .stage{height:calc(100dvh - 86px)}
+body.bigplay #runPrompt, body.bigplay #builderBreak{display:none}
+@media(max-width:900px) and (orientation:portrait){body.pads .raceplay .stage{height:clamp(320px,calc(100dvh - 440px),820px)}body.bigplay.pads .raceplay .stage{height:calc(100dvh - 300px)}}
 body:not(.pads) .raceplay{grid-template-columns:minmax(0,1fr)}
 .pad{display:none;grid-template-columns:72px 92px;grid-template-rows:auto minmax(64px,1fr) minmax(64px,1fr);gap:8px;padding:10px;background:#13213a;align-content:center;position:relative}
 body.pads .pad{display:grid}
@@ -217,7 +223,7 @@ body.pads .pad{display:grid}
         </div>
       </div>
       <div class="controls">
-        <button class="btn" id="padsBtn" aria-pressed="true">Touch buttons: on</button>
+        <button class="btn" id="bigBtn" aria-pressed="false">Full screen</button><button class="btn" id="padsBtn" aria-pressed="true">Touch buttons: on</button>
         <button class="btn" id="musicToggle" aria-pressed="true">Music: on</button>
         <button class="btn" id="pauseBtn">Pause</button>
         <button class="btn" id="restart">Restart</button>
@@ -857,7 +863,7 @@ function draw(){
     const top = i * half;
     cx.save(); cx.beginPath(); cx.rect(0, top, Wpx, half); cx.clip();
     if (shake > 0) cx.translate((Math.random() - .5) * 10 * shake, (Math.random() - .5) * 6 * shake);
-    const T = Math.min((half - 30) / (LH + .8), Wpx / 9), roadTop = top + 30 + (half - 30 - LH * T) / 2;
+    const T = Math.min((half - 30) / (LH + .8), Wpx / 12), roadTop = top + 30 + (half - 30 - LH * T) / 2;
     cx.fillStyle = game.grassColor; cx.fillRect(0, top, Wpx, half);
     cx.fillStyle = shade(game.grassColor, -.12); for (let k = 0; k < 14; k++){ const gx = ((k * 157 - me.d * T * .9) % (Wpx + 200) + Wpx + 200) % (Wpx + 200) - 100; cx.fillRect(gx, top + 30 + (k % 3) * 6, 40, 4); }
     cx.fillStyle = game.roadColor; cx.fillRect(0, roadTop - T * .08, Wpx, LH * T + T * .16);
@@ -971,13 +977,7 @@ function frame(t){
     shake = Math.max(0, shake - dt);
     draw();
   }
-  {
-  const coarse = matchMedia('(pointer: coarse)').matches, saved = store.get(KEYP + 'pads');
-  const setPads = on => { document.body.classList.toggle('pads', on); $('padsBtn').setAttribute('aria-pressed', on); $('padsBtn').textContent = on ? 'Touch buttons: on' : 'Touch buttons: off'; store.set(KEYP + 'pads', on ? '1' : '0'); };
-  setPads(saved ? saved === '1' : coarse);
-  $('padsBtn').onclick = () => setPads(!document.body.classList.contains('pads'));
-}
-requestAnimationFrame(frame);
+  requestAnimationFrame(frame);
 }
 
 window.__race = { get mode(){ return mode; }, get wins(){ return wins; }, get raceNum(){ return raceNum; }, get racers(){ return racers; }, get game(){ return game; }, get PERIOD(){ return PERIOD; } };
@@ -990,15 +990,39 @@ function press(p, what, down){
   if (what === 'up' || what === 'down'){ if (down) changeLane(r, what === 'up' ? -1 : 1); return; }
   input[p][what] = down;
 }
+// iPad keyboards don't always fill in e.code, and older iPads name arrows "UIKeyInputUpArrow", so check every way
+const KEYNAMES = { w: 'KeyW', s: 'KeyS', d: 'KeyD', a: 'KeyA', p: 'KeyP', ' ': 'Space', spacebar: 'Space', enter: 'Enter', escape: 'Escape', esc: 'Escape',
+  arrowup: 'ArrowUp', arrowdown: 'ArrowDown', arrowleft: 'ArrowLeft', arrowright: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
+  uikeyinputuparrow: 'ArrowUp', uikeyinputdownarrow: 'ArrowDown', uikeyinputleftarrow: 'ArrowLeft', uikeyinputrightarrow: 'ArrowRight', uikeyinputescape: 'Escape' };
+const KEYCODES = { 87: 'KeyW', 83: 'KeyS', 68: 'KeyD', 65: 'KeyA', 80: 'KeyP', 32: 'Space', 13: 'Enter', 27: 'Escape', 38: 'ArrowUp', 40: 'ArrowDown', 37: 'ArrowLeft', 39: 'ArrowRight' };
+function keyOf(e){
+  if (e.code && (KEYMAP[e.code] || /^(Space|Enter|NumpadEnter|KeyP|Escape)$/.test(e.code))) return e.code === 'NumpadEnter' ? 'Enter' : e.code;
+  return KEYNAMES[String(e.key || '').toLowerCase()] || KEYCODES[e.keyCode] || '';
+}
+let keyboardSeen = false;
+function noticeKeyboard(){
+  if (keyboardSeen) return; keyboardSeen = true;
+  if (document.body.classList.contains('pads') && typeof window.__setPads === 'function'){ window.__setPads(false, true); say('Keyboard found! Touch buttons hidden.'); }
+}
 addEventListener('keydown', e => {
   if ($('play').hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable || document.getElementById('timeGate')) return;
-  if (e.code === 'Enter' || e.code === 'Space'){ e.preventDefault(); if (!e.repeat) primaryAction(); return; }
-  if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat){ setPaused(mode !== 'paused'); return; }
-  const m = KEYMAP[e.code]; if (!m) return;
-  e.preventDefault(); if (e.repeat && (m[1] === 'up' || m[1] === 'down')) return;
+  const k = keyOf(e); if (!k) return;
+  e.preventDefault(); noticeKeyboard();
+  if (k === 'Enter' || k === 'Space'){ if (!e.repeat) primaryAction(); return; }
+  if ((k === 'KeyP' || k === 'Escape') && !e.repeat){ if (k === 'Escape' && document.body.classList.contains('bigplay')) { setBig(false); return; } setPaused(mode !== 'paused'); return; }
+  const m = KEYMAP[k]; if (!m) return;
+  if (e.repeat && (m[1] === 'up' || m[1] === 'down')) return;
   press(m[0], m[1], true);
 });
-addEventListener('keyup', e => { const m = KEYMAP[e.code]; if (m) press(m[0], m[1], false); });
+addEventListener('keyup', e => { const m = KEYMAP[keyOf(e)]; if (m) press(m[0], m[1], false); });
+// Full screen: make the race fill the whole iPad screen
+function setBig(on){
+  document.body.classList.toggle('bigplay', on);
+  $('bigBtn').textContent = on ? 'Exit full screen' : 'Full screen'; $('bigBtn').setAttribute('aria-pressed', on);
+  if (on) scrollTo(0, 0);
+}
+$('bigBtn').onclick = () => setBig(!document.body.classList.contains('bigplay'));
+addEventListener('blur', () => input.forEach(i => { i.gas = false; i.brake = false; }));
 document.querySelectorAll('.pad button').forEach(b => {
   const p = +b.dataset.p, what = b.dataset.k;
   const on = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch(_){} b.classList.add('held'); audio(); if (mode === 'ready' || mode === 'raceOver' || mode === 'seriesOver'){ primaryAction(); return; } press(p, what, true); };
@@ -1311,6 +1335,14 @@ $('yesOpen').onclick = () => {
 };
 
 // ---------- Start ----------
+{
+  const coarse = matchMedia('(pointer: coarse)').matches, saved = store.get(KEYP0 + 'pads');
+  const setPads = on => { document.body.classList.toggle('pads', on); $('padsBtn').setAttribute('aria-pressed', on); $('padsBtn').textContent = on ? 'Touch buttons: on' : 'Touch buttons: off'; store.set(KEYP0 + 'pads', on ? '1' : '0'); };
+  setPads(saved ? saved === '1' : coarse);
+  // the keyboard check can hide the buttons for this visit without changing the saved choice
+  window.__setPads = (on, auto) => { if (auto){ document.body.classList.toggle('pads', on); $('padsBtn').setAttribute('aria-pressed', on); $('padsBtn').textContent = on ? 'Touch buttons: on' : 'Touch buttons: off'; } else setPads(on); };
+  $('padsBtn').onclick = () => setPads(!document.body.classList.contains('pads'));
+}
 renderGrid(); renderPics();
 
 // ---------- Blocks mode (Blockly) ----------
