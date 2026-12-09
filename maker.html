@@ -240,7 +240,7 @@ body.bigplay #runPrompt, body.bigplay #builderBreak{display:none}
       </div>
       <div class="row">
         <button class="btn go" id="run">Run my code</button>
-        <button class="btn" id="example">Start over with example</button>
+        <button class="btn" id="example" hidden>Start over with example</button>
         <button class="btn" id="blank">Start blank</button>
       </div>
       <div class="err" id="err" role="alert"></div>
@@ -403,91 +403,27 @@ const readJSON = (k, d) => { try { return JSON.parse(store.get(k)) || d; } catch
 const KEYP0 = 'mgs-';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-const EXAMPLE = `// ===== MY GAME =====
+const EXAMPLE = `// ===== MY GAME, FROM SCRATCH! =====
 // Change things below, then tap "Run my code"!
 // x goes right, y goes DOWN. Both count squares on the map.
+game.name = "My Game";
 
-game.name = "Fox Quest";
-game.background = "#7fd4ff";
-game.gravity = 30;          // bigger = fall faster
-
-// Tiles: addTile(letter, look, type)
-// Types: "solid", "deadly", "collect", "bounce", "goal", "decoration"
-addTile("L", "🔥", "deadly");
-addTile("T", "🌳", "decoration");
-
-// A variable you can change
-let startLives = 3;
-
-// Scenes. Each scene can have its own map. The first scene shows first.
-//  #  =  solid    ^  spikes    C  coin    J  bounce pad
-//  G  goal flag   @  start spot (invisible)   E  snail (made into sprites below)
-scene("title");
+// Paint your map on the Map tab, or type it here. @ is the start spot.
 scene("level 1", \`
 
 
-
-                                C C C                   G
-             C C       E                   C   C       ###
-   @                 #####    E          #######    E
-=========  =====^^======== ======  ====LL========= ==========
-=========  =============== ======  ==============  ==========
+   @
+====================
 \`);
-scene("the end");
 
-whenStart(function() {
-  setLives(startLives);
-});
-
-// The title screen
-whenScene("title", function() {
-  showText("Fox Quest! Press space or tap to start");
-});
-whenKey("space", function() {
-  if (getScene() == "title") {
-    goToScene("level 1");
-  }
-});
-whenTapped("stage", function() {
-  if (getScene() == "title") {
-    goToScene("level 1");
-  }
-});
-
-// Level 1: make the fox and the snails
 whenScene("level 1", function() {
-  makeSprite("fox", "🦊", tileX("@"), tileY("@"));
-  control(getSprite("fox"), "platformer");
-  follow(getSprite("fox"));
-  spritesFromTiles("E", "snail", "🐌", function(me) {
-    me.patrol(2);
-  });
-});
-
-// Jump on snails to beat them!
-whenTouch("fox", "snail", function(me, other) {
-  if (me.vy > 0) {
-    other.remove();
-    me.jump();
-    changeScore(5);
-    playSound("pop");
-  } else {
-    hurt();
-  }
-});
-
-// A function you made: cheer("words")
-function cheer(words) {
-  showText(words);
-  playSound("coin");
-}
-
-whenScene("the end", function() {
-  cheer("You win! Score: " + getScore());
+  makeSprite("hero", "🙂", tileX("@"), tileY("@"));
+  control(getSprite("hero"), "platformer");
+  follow(getSprite("hero"));
 });
 `;
 const EXAMPLE_CODE = EXAMPLE;
-const EXAMPLE_MAP_TEXT = "\n\n\n                                C C C                   G\n             C C       E                   C   C       ###\n   @                 #####    E          #######    E\n=========  =====^^======== ======  ====LL========= ==========\n=========  =============== ======  ==============  ==========";
+const EXAMPLE_MAP_TEXT = "\n\n\n   @\n====================";
 
 // ---------- Game state ----------
 let images = readJSON(KEYP0 + 'images', {});
@@ -1490,7 +1426,6 @@ function currentSource(){
 
 const EXAMPLE_FALLBACK = EXAMPLE_CODE;
 const BLOCK_FONT = { family: 'ui-monospace, Menlo, "SF Mono", Consolas, monospace', weight: '700', size: 12 };
-const MAP_ROWS = EXAMPLE_MAP_TEXT.split('\n');
 const TILE_TYPES = TYPES.map(t => [t === 'portal' ? 'portal (reward)' : t, t]);
 const KEY_OPTS = [['space', 'space'], ['up arrow', 'up'], ['down arrow', 'down'], ['left arrow', 'left'], ['right arrow', 'right'], ['w', 'w'], ['a', 'a'], ['s', 's'], ['d', 'd'],
   ['e', 'e'], ['f', 'f'], ['j', 'j'], ['k', 'k'], ['x', 'x'], ['z', 'z'], ['enter', 'enter'], ['any key', 'any']];
@@ -1640,42 +1575,7 @@ const TOOLBOX = { kind: 'categoryToolbox', contents: [
   { kind: 'category', name: 'Variables', colour: '330', custom: 'VARIABLE' },
   { kind: 'category', name: 'Functions', colour: '290', custom: 'PROCEDURE' }
 ] };
-function STARTER_BLOCKS(){
-  const T = t => SH.text(t), N = n => SH.num(n);
-  const ifScene = (name, then) => B('controls_if', {}, { IF0: { block: B('logic_compare', { OP: 'EQ' }, { A: { block: B('m_scene_name') }, B: T(name) }) }, DO0: { block: then } });
-  const setup = chain([
-    B('m_name', { V: 'Fox Quest' }), B('m_bg', {}, { V: SH.color('#5ec8ff') }), B('m_gravity', { V: 30 }),
-    B('m_tile', { L: 'L', LOOK: '🔥', T: 'deadly' }), B('m_tile', { L: 'T', LOOK: '🌳', T: 'decoration' }),
-    B('variables_set', { VAR: { id: 'v_lives' } }, { VALUE: N(3) }),
-    B('m_scene', { N: 'title' }),
-    B('m_scene', { N: 'level 1' }, { ROWS: { block: chain(MAP_ROWS.map(r => B('m_row', { ROW: r }))) } }),
-    B('m_scene', { N: 'the end' })
-  ]);
-  const ev = (type, fields, body) => B(type, fields, body ? { DO: { block: Array.isArray(body) ? chain(body) : body } } : {});
-  const blocks = [
-    setup,
-    ev('m_when_start', {}, B('m_lives', { A: 'setLives' }, { V: { block: B('variables_get', { VAR: { id: 'v_lives' } }) } })),
-    ev('m_when_scene', { N: 'title' }, B('m_show_text', {}, { T: T('Fox Quest! Press space or tap to start'), V: N(0) })),
-    ev('m_when_key', { K: 'space' }, ifScene('title', B('m_goto_scene', { N: 'level 1' }))),
-    ev('m_when_tapped', { N: 'stage' }, ifScene('title', B('m_goto_scene', { N: 'level 1' }))),
-    ev('m_when_scene', { N: 'level 1' }, [
-      B('m_make', { N: 'fox', L: '🦊' }, { X: { block: B('m_tile_xy', { P: 'tileX', L: '@' }) }, Y: { block: B('m_tile_xy', { P: 'tileY', L: '@' }) } }),
-      B('m_control', { ST: 'platformer', K: 'both' }, { S: named('fox') }),
-      B('m_follow', {}, { S: named('fox') }),
-      B('m_from_tiles', { L: 'E', N: 'snail', LOOK: '🐌' }, { DO: { block: B('m_patrol', {}, { S: { block: B('m_me') }, V: N(2) }) } })]),
-    ev('m_when_touch', { A: 'fox', B: 'snail' }, B('controls_if', {}, {
-      IF0: { block: B('logic_compare', { OP: 'GT' }, { A: { block: B('m_get', { P: 'vy' }, { S: { block: B('m_me') } }) }, B: N(0) }) },
-      DO0: { block: chain([B('m_sp_do', { A: 'remove' }, { S: { block: B('m_other') } }), B('m_sp_do', { A: 'jump' }, { S: { block: B('m_me') } }), B('m_score', { A: 'changeScore' }, { V: N(5) }), B('x_sound', { S: 'pop' })]) },
-      ELSE: { block: B('m_hurt') } }, { extraState: { hasElse: true } })),
-    B('procedures_defnoreturn', { NAME: 'cheer' }, { STACK: { block: chain([B('m_show_text', {}, { T: { block: B('variables_get', { VAR: { id: 'v_words' } }) }, V: N(0) }), B('x_sound', { S: 'coin' })]) } },
-      { extraState: { params: [{ name: 'words', id: 'v_words' }] } }),
-    ev('m_when_scene', { N: 'the end' }, B('procedures_callnoreturn', {}, { ARG0: { block: B('text_join', {}, { ADD0: T('You win! Score: '), ADD1: { block: B('m_score_get', { A: 'getScore' }) } }, { extraState: { itemCount: 2 } }) } },
-      { extraState: { name: 'cheer', params: ['words'] } }))
-  ];
-  let y = 20;
-  blocks.forEach((b, i) => { b.x = i === 0 ? 20 : 620; b.y = i === 0 ? 20 : y; if (i) y += 190; });
-  return { blocks: { languageVersion: 0, blocks }, variables: [{ name: 'startLives', id: 'v_lives' }, { name: 'words', id: 'v_words' }] };
-}
+function STARTER_BLOCKS(){ return BLANK_BLOCKS(); }
 
 // ---------- Blank Slate quests ----------
 const BLANK_MAP_TEXT = "\n\n\n   @\n====================";
@@ -1713,26 +1613,14 @@ function isPlayingActively(){ return mode === 'playing'; }
 function paused_(){ return mode === 'paused'; }
 
 // ---------- Start blank ----------
-const BLANK_CODE = `// ===== MY GAME, FROM SCRATCH! =====
-game.name = "My Game";
-
-// Paint your map on the Map tab, or type it here. @ is the start spot.
-scene("level 1", \`${BLANK_MAP_TEXT}
-\`);
-
-whenScene("level 1", function() {
-  makeSprite("hero", "🙂", tileX("@"), tileY("@"));
-  control(getSprite("hero"), "platformer");
-  follow(getSprite("hero"));
-});
-`;
+const BLANK_CODE = EXAMPLE_CODE;
 function BLANK_BLOCKS(){
   const rows = BLANK_MAP_TEXT.split('\n').slice(1).map(r => B('m_row', { ROW: r }));
   const setup = chain([B('m_name', { V: 'My Game' }), B('m_scene', { N: 'level 1' }, { ROWS: { block: chain(rows) } })]);
   const lvl = B('m_when_scene', { N: 'level 1' }, { DO: { block: chain([
     B('m_make', { N: 'hero', L: '🙂' }, { X: { block: B('m_tile_xy', { P: 'tileX', L: '@' }) }, Y: { block: B('m_tile_xy', { P: 'tileY', L: '@' }) } }),
     B('m_control', { ST: 'platformer', K: 'both' }, { S: named('hero') }), B('m_follow', {}, { S: named('hero') })]) } });
-  return { blocks: { languageVersion: 0, blocks: [Object.assign(setup, { x: 20, y: 20 }), Object.assign(lvl, { x: 520, y: 20 })] } };
+  return { blocks: { languageVersion: 0, blocks: [Object.assign(setup, { x: 20, y: 20 }), Object.assign(lvl, { x: 20, y: 300 })] } };
 }
 
 $('blank').onclick = () => twice($('blank'), 'Start blank', () => {
