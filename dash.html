@@ -132,6 +132,10 @@ body.noscroll{overflow:hidden}
 .qlist li.done .qmark{background:var(--qc,#2ec4b6);color:#0c1c33}
 .qfoot{margin-top:10px;display:flex;justify-content:flex-end}
 .qfoot .btn{min-height:40px;font-size:15px}
+.bbreak.lockbar{background:#ffc4c4}
+.lockbar.nudge{animation:lockNudge .5s}
+@keyframes lockNudge{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media (prefers-reduced-motion: reduce){.lockbar.nudge{animation:none}}
 .bbreak{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--sunny,#ffd23f);color:#13213a;border:3px solid var(--line);border-radius:18px;box-shadow:0 5px 0 var(--line);padding:12px 16px;margin-bottom:16px}
 .bbreak b{font-size:22px;line-height:1.1}
 .bbreak span{flex:1 1 220px;font-weight:700}
@@ -201,6 +205,7 @@ body.noscroll{overflow:hidden}
   </section>
 
   <section id="build" class="build" hidden>
+    <div class="bbreak lockbar" id="playLock" hidden role="alert"><b>🔒 Time to build!</b><span>You played for 10 minutes. Change something in your game (not just a comment), then tap <b>Run my code</b> to unlock Play. <span id="lockHint"></span></span></div>
     <div class="card" id="editorCard">
       <div class="headrow"><h2>Your game</h2>
         <div class="edbtns"><div class="modes" role="group" aria-label="Build with"><button id="modeBlocks" aria-pressed="true">Blocks</button><button id="modeCode" aria-pressed="false">Code</button></div><button class="btn small" id="undoEd" aria-label="Undo">↶ Undo</button><button class="btn small" id="redoEd" aria-label="Redo">↷ Redo</button><button class="btn" id="expandBtn" aria-pressed="false">Expand</button></div></div>
@@ -1564,7 +1569,8 @@ function queueQuestCheck(){
   questTimer = setTimeout(() => {
     QUESTS.forEach(q => { try { if (!questDone[q.id] && q.check && q.check()) markQuest(q.id); } catch(e){} });
     const key = String(sourceText().length) + ':' + sourceText().slice(-400);
-    if (key !== lastSourceKey){ lastSourceKey = key; store.set(KEYP + 'srckey', key); playSeconds = 0; hideBreak(); }
+    if (key !== lastSourceKey){ lastSourceKey = key; store.set(KEYP + 'srckey', key); playSeconds = 0; breakSnooze = 0; store.set(KEYP + 'playsec', 0); hideBreak(); }
+    if (playLocked() && !readJSON(KEYP + 'locksrc', []).includes(normSrc(sourceText()))){ setLock(false); playSeconds = 0; store.set(KEYP + 'playsec', 0); }
   }, 50);
 }
 function hideBreak(){ $('builderBreak').hidden = true; }
@@ -1574,14 +1580,45 @@ function showBreak(){
   $('builderBreak').hidden = false;
 }
 $('bbGo').onclick = () => { hideBreak(); playSeconds = 0; $('tab-build').click(); };
-$('bbLater').onclick = () => { hideBreak(); playSeconds = BREAK_AFTER - 120; };
+let breakSnooze = 0;
+$('bbLater').onclick = () => { hideBreak(); breakSnooze = playSeconds + 120; };
 $('qResetBtn').onclick = () => twice($('qResetBtn'), 'Reset quests', () => { questDone = {}; store.set(KEYP + 'quests', '{}'); renderQuests(); });
 setInterval(() => {
   if ($('play').hidden || paused_() || !isPlayingActively()) return;
   playSeconds++;
   if (playSeconds % 10 === 0) store.set(KEYP + 'playsec', playSeconds);
-  if (playSeconds >= BREAK_AFTER && $('builderBreak').hidden) showBreak();
+  if (playSeconds >= PLAY_LIMIT && !playLocked()) forceBuild();
+  else if (playSeconds >= BREAK_AFTER && playSeconds >= breakSnooze && $('builderBreak').hidden && !playLocked()) showBreak();
 }, 1000);
+// ---------- Play time limit: after 10 minutes of playing without building, Play locks ----------
+// It unlocks when the game's code changes and runs. The lock is saved, so reloading the page doesn't skip it.
+const PLAY_LIMIT = 600;
+// Comments and spaces don't count as a change, and switching between Blocks and Code doesn't either
+const normSrc = t => String(t || '').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, '');
+function playLocked(){ return store.get(KEYP + 'playlock') === '1'; }
+function setLock(on){
+  store.set(KEYP + 'playlock', on ? '1' : '0');
+  $('playLock').hidden = !on;
+  $('tab-play').textContent = on ? '🔒 Play' : 'Play';
+  if (on){ const q = nextQuest(); $('lockHint').textContent = q ? `Idea: ${q.text}.` : ''; }
+}
+function forceBuild(){
+  if (typeof setBig === 'function') setBig(false);
+  store.set(KEYP + 'locksrc', JSON.stringify([normSrc(store.get(KEYP + 'gen')), normSrc($('code').value), normSrc(sourceText())]));
+  setLock(true); hideBreak(); show('build');
+  setTimeout(() => $('playLock').scrollIntoView({ block: 'center', behavior: 'smooth' }), 50);
+}
+const showUnlocked = show;
+show = function(view){
+  if (view === 'play' && playLocked()){
+    showUnlocked('build');
+    const b = $('playLock'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
+    b.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return;
+  }
+  showUnlocked(view);
+};
+setLock(playLocked()); if (playLocked()) show('build');
 renderQuests();
 
 // ---------- Level painter: tap or drag to draw the level ----------
