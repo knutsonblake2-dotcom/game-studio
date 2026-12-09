@@ -1,0 +1,2131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="apple-touch-icon" href="icons/maker-180.png">
+<link rel="icon" type="image/png" href="icons/maker-512.png">
+<meta name="apple-mobile-web-app-title" content="Dash">
+<title>Blank Slate Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: fast, bright, a little dangerous — a level kids are proud to have built
+   IDEA: a handheld game console: chunky housing, wide screen, the level as a grid of letters
+   PICTURE: the running level itself, full width at the top of Play
+   COLOUR and TYPE: sky blue field, deep ink, hot pink accent, sunny yellow support; Baloo 2 + JetBrains Mono for code
+   LAYOUT: Play = big screen + control row; Build = editor + side cards; Music = loop grid */
+:root{color-scheme:light dark;
+ --bg:light-dark(#5ec8ff,#0f1e3a);--ink:light-dark(#13213a,#eaf6ff);
+ --card:light-dark(#ffffff,#1b2d55);--line:light-dark(#13213a,#060d1c);
+ --pink:#ff4f8b;--sun:#ffd23f;--teal:#2ec4b6;--muted:light-dark(#4d5a75,#b8c6e6);
+ --code-bg:light-dark(#13213a,#081226);--code-ink:#eaf6ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Baloo 2",ui-rounded,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px max(4vw,16px) 0;max-width:1240px;margin:auto}
+header h1{margin:0;font-size:32px;line-height:1.05;font-weight:800}
+.brand{display:grid;gap:2px}
+.home{font-weight:700;font-size:15px;color:inherit;opacity:.8;text-underline-offset:3px;min-height:24px}
+.tabs{display:flex;gap:8px}
+.tab{min-height:48px;padding:0 22px;border:3px solid var(--line);border-radius:14px;background:var(--card);font-weight:700;box-shadow:0 4px 0 var(--line)}
+.tab[aria-selected=true]{background:var(--pink);color:#fff}
+main{max-width:1240px;margin:auto;padding:16px max(4vw,16px) 40px}
+.card{background:var(--card);border:3px solid var(--line);border-radius:22px;box-shadow:0 6px 0 var(--line);padding:18px}
+h2{margin:0 0 8px;font-size:24px;line-height:1.1}
+.console{padding:0;overflow:hidden}
+.marquee{background:var(--line);color:#eaf6ff;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 16px;font-weight:800}
+.marquee b{font-size:24px;line-height:1.1}
+.marquee span{font-size:15px;opacity:.85;white-space:nowrap}
+.stage{position:relative;aspect-ratio:16/9;background:#5ec8ff}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:pointer}
+.controls{display:flex;flex-wrap:wrap;gap:10px;padding:12px 16px 16px;align-items:center}
+.controls .tip{color:var(--muted);font-size:15px;margin-left:auto}
+.btn{min-height:48px;padding:0 18px;border:3px solid var(--line);border-radius:14px;background:var(--card);font-weight:700;box-shadow:0 4px 0 var(--line)}
+.btn.go{background:var(--teal);color:#0c1c33}
+.btn[aria-pressed=true]{background:var(--sun);color:#13213a}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;transform:translateY(4px)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.build{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:start}
+.side{display:grid;gap:20px}
+textarea{width:100%;min-height:620px;resize:vertical;background:var(--code-bg);color:var(--code-ink);border:3px solid var(--line);border-radius:16px;padding:14px;font:14px/1.55 "JetBrains Mono",ui-monospace,monospace;tab-size:2;white-space:pre;overflow-wrap:normal;overflow-x:auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.err{display:none;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--pink);color:#fff;font-weight:700}
+.err.show{display:block}
+.ok{color:var(--muted);font-size:15px;margin:8px 0 0}
+.hint{color:var(--muted);margin:10px 0 12px;font-size:15px}
+.field{display:grid;gap:6px;margin-bottom:10px;font-weight:700;font-size:15px}
+.field input[type=text]{min-height:48px;border:3px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);font-size:17px}
+.field input[type=file]{font-size:15px}
+.filebtn{display:inline-flex;align-items:center;position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.filebtn:focus-within{outline:3px solid var(--pink);outline-offset:3px}
+.paste{min-height:48px;max-height:48px;overflow:hidden;border:3px dashed var(--muted);border-radius:12px;padding:10px 12px;margin-bottom:12px;color:var(--muted);font-size:15px}
+.editor{margin-bottom:12px}
+.editor canvas{width:100%;max-width:300px;display:block;margin:0 auto;border:3px solid var(--line);border-radius:12px;background:repeating-conic-gradient(#d9d9d9 0 25%,#fff 0 50%) 0 0/20px 20px;touch-action:manipulation;cursor:crosshair}
+.ctl{display:flex;gap:8px;align-items:center;font-weight:700;font-size:15px}
+.ctl select{min-height:48px;border:3px solid var(--line);border-radius:12px;background:var(--card);padding:0 10px;font-size:16px}
+input[type=range]{accent-color:var(--pink);width:130px}
+.ctl output{min-width:3ch;font-variant-numeric:tabular-nums}
+.pics{display:grid;gap:8px;margin-top:12px}
+.swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.sw{aspect-ratio:1;min-height:40px;border:3px solid var(--line);border-radius:12px;padding:0}
+.sw[aria-pressed=true]{outline:3px solid var(--line);outline-offset:3px}
+.pickrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.pickwrap{width:52px;height:48px;border:3px solid var(--line);border-radius:12px;overflow:hidden;display:block;position:relative}
+.pickwrap input{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);border:0;padding:0;cursor:pointer}
+#colorCode{font-size:16px;font-weight:700}
+.pic{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center}
+.pic img{width:52px;height:52px;object-fit:contain;border:2px solid var(--line);border-radius:10px;background:#fff}
+.pic code{background:var(--code-bg);color:var(--code-ink);padding:2px 6px;border-radius:6px}
+.empty{color:var(--muted);font-size:15px;margin:0}
+code,.cheat dt{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere}
+.cheat dl{margin:0}
+.cheat dt{background:var(--code-bg);color:var(--code-ink);padding:6px 10px;border-radius:10px;margin-top:10px;white-space:pre-wrap}
+.cheat dd{margin:4px 0 0 4px;font-size:15px;color:var(--muted)}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 12px;margin:0;padding:0;list-style:none;font-size:15px}
+.legend code{display:inline-block;min-width:28px;text-align:center;background:var(--code-bg);color:var(--code-ink);border-radius:6px;margin-right:6px;font-weight:700}
+.mhead{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.mhead h2{margin:0 auto 0 0}
+.scroll{overflow-x:auto;padding-bottom:6px}
+.grid{display:grid;grid-template-columns:64px repeat(16,minmax(30px,1fr));gap:4px;min-width:620px}
+.grid .lab{font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;white-space:nowrap}
+.grid .num{text-align:center;font-size:13px;color:var(--muted)}
+.grid .gap{grid-column:1/-1;height:4px}
+.cell{aspect-ratio:1;min-height:30px;border:2px solid var(--line);border-radius:8px;background:var(--card);padding:0;transition:transform .08s}
+.cell.alt{background:light-dark(#e3f4ff,#24396b)}
+.cell[aria-pressed=true]{background:var(--c)}
+.cell.now{box-shadow:0 0 0 3px var(--pink)}
+.cell.now[aria-pressed=true]{transform:scale(1.12)}
+.mel{--c:var(--teal)}.bass{--c:#8f6bff}.drum{--c:var(--pink)}
+.modes{display:inline-flex;gap:0;border:3px solid var(--line);border-radius:14px;overflow:hidden;margin:0 0 12px}
+.modes button{min-height:44px;padding:0 20px;border:0;background:var(--card);font-weight:800}
+.modes button+button{border-left:3px solid var(--line)}
+.modes button[aria-pressed=true]{background:var(--line);color:#fff}
+.headrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.headrow h2{margin:0 0 12px}
+#blocklyDiv{height:max(360px,min(620px,calc(100dvh - 300px)));width:100%;border:3px solid var(--line);border-radius:16px;overflow:hidden;background:#f6f9ff}
+#genCode{margin:12px 0 0;max-height:320px;overflow:auto;background:var(--code-bg);color:var(--code-ink);border-radius:14px;padding:12px 14px;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;white-space:pre}
+.blocklyToolboxCategory{min-height:40px}
+@media(max-width:820px){#blocklyDiv{height:max(360px,min(520px,calc(100dvh - 300px)))}}
+.edbtns{display:flex;gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
+.edbtns .btn.small{padding-left:12px;padding-right:12px}
+.edbtns .modes{margin:0}
+.card.expanded{position:fixed;inset:0;z-index:50;border-radius:0;border-width:0;box-shadow:none;margin:0;overflow:auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.card.expanded #blocklyDiv{height:calc(100dvh - 250px);min-height:300px}
+.card.expanded textarea{height:calc(100dvh - 250px);min-height:320px;font-size:16px}
+.card.expanded #genCode{max-height:30dvh}
+body.noscroll{overflow:hidden}
+.quests h2{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.quests h2 small{font-size:15px;font-weight:700;opacity:.75}
+.qbar{height:12px;border-radius:999px;background:light-dark(#e7e2cf,#3a3170);overflow:hidden;margin:2px 0 10px}
+.qbar i{display:block;height:100%;width:0;background:var(--qc,#2ec4b6);transition:width .4s}
+.qlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.qlist li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;font-weight:700;line-height:1.25}
+.qlist li small{display:block;font-weight:500;font-size:14px;opacity:.7;margin-top:2px}
+.qlist li.done{opacity:.55}
+.qmark{width:24px;height:24px;border-radius:8px;border:3px solid var(--line);display:grid;place-items:center;font-size:15px;font-weight:800}
+.qlist li.done .qmark{background:var(--qc,#2ec4b6);color:#0c1c33}
+.qfoot{margin-top:10px;display:flex;justify-content:flex-end}
+.qfoot .btn{min-height:40px;font-size:15px}
+.bbreak.lockbar{background:#ffc4c4}
+.lockbar.nudge{animation:lockNudge .5s}
+@keyframes lockNudge{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media (prefers-reduced-motion: reduce){.lockbar.nudge{animation:none}}
+.bbreak{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--sunny,#ffd23f);color:#13213a;border:3px solid var(--line);border-radius:18px;box-shadow:0 5px 0 var(--line);padding:12px 16px;margin-bottom:16px}
+.bbreak b{font-size:22px;line-height:1.1}
+.bbreak span{flex:1 1 220px;font-weight:700}
+.lp .mhead{margin-bottom:4px}
+.palette{display:flex;flex-wrap:wrap;gap:6px;padding:4px 2px 10px;margin-bottom:6px}
+.tool{flex:none;display:grid;justify-items:center;gap:2px;width:72px;padding:6px 4px;border:3px solid var(--line);border-radius:14px;background:var(--card);font-size:12px;font-weight:700;line-height:1.1;text-align:center}
+.tool canvas{width:40px;height:40px}
+.tool[aria-pressed=true]{background:var(--sun);box-shadow:0 0 0 3px var(--pink)}
+.lpwrap{position:relative;overflow-x:auto;overflow-y:hidden;border:3px solid var(--line);border-radius:14px;background:#c9f0ff;-webkit-overflow-scrolling:touch}
+.lpspacer{position:relative}
+.lpwrap canvas{position:absolute;top:0;left:0;touch-action:none;display:block;cursor:crosshair}
+.rewards{margin-top:14px;padding-top:12px;border-top:3px dashed light-dark(#e2dcc6,#3a3170)}
+.rewards h3{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;gap:8px}
+.rewards h3 small{font-size:14px;opacity:.75}
+.rw{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:start;margin-bottom:8px;font-weight:700;line-height:1.25}
+.rw .rwi{font-size:24px;line-height:1.2;text-align:center}
+.rw small{display:block;font-weight:500;font-size:14px;opacity:.75}
+.rw code{font-size:13px;background:var(--code-bg);color:var(--code-ink);padding:1px 6px;border-radius:6px}
+.rw.locked{opacity:.55}
+.rank{display:inline-block;margin-left:8px;padding:0 10px;border-radius:999px;background:#ffd23f;color:#13213a;font-size:14px;vertical-align:middle;border:2px solid #13213a}
+.runprompt{background:#ff9ec0}
+[hidden]{display:none!important}
+@media(max-width:820px){.build{grid-template-columns:minmax(0,1fr)}textarea{min-height:460px}.controls .tip{margin-left:0}}
+@media(prefers-reduced-motion:reduce){.cell{transition:none}}
+.mstage{aspect-ratio:auto;height:min(clamp(320px,calc(100dvh - 230px),760px),70vw);background:#7fd4ff}
+.mpad{display:none;justify-content:space-between;align-items:center;gap:16px;padding:10px 14px;background:#13213a}
+body.pads .mpad{display:flex}
+.mpad button{border:3px solid #0c0826;border-radius:16px;background:#fffdf4;color:#13213a;font:800 22px 'Baloo 2',ui-rounded,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;box-shadow:0 4px 0 #0c0826;cursor:pointer;min-width:64px;min-height:60px}
+.mpad .dpad{display:flex;gap:8px}
+.mpad .abtn{background:#2ec4b6;min-width:120px}
+.mpad button.held{transform:translateY(3px);box-shadow:0 1px 0 #0c0826;filter:brightness(.92)}
+body.bigplay{overflow:hidden}
+body.bigplay .console{position:fixed;inset:0;z-index:60;margin:0;border-radius:0;border-width:0;overflow:auto;padding-top:env(safe-area-inset-top)}
+body.bigplay .console .marquee{display:none}
+body.bigplay .mstage{height:calc(100dvh - 86px)}
+body.bigplay.pads .mstage{height:calc(100dvh - 170px)}
+body.bigplay #runPrompt, body.bigplay #builderBreak{display:none}
+</style>
+</head>
+<body>
+<div id="timeGate" role="dialog" aria-modal="true" aria-labelledby="tgTitle" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:20px;background:rgba(19,33,58,.94);font-family:'Baloo 2',ui-rounded,system-ui,sans-serif">
+  <form id="tgForm" style="width:min(460px,100%);background:#fffdf4;color:#13213a;border:4px solid #0c0826;border-radius:24px;box-shadow:0 8px 0 #0c0826;padding:26px 24px 22px;text-align:center">
+    <div style="font-size:44px;line-height:1">⏰</div>
+    <h2 id="tgTitle" style="margin:8px 0 6px;font-size:28px;line-height:1.1">Are you using this at an appropriate time?</h2>
+    <p style="margin:0 0 14px;font-size:16px;color:#4d5a75">Type your answer to keep going.</p>
+    <input id="tgInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="Type here"
+      style="width:100%;min-height:52px;border:3px solid #13213a;border-radius:14px;padding:0 14px;font:700 20px 'Baloo 2',ui-rounded,system-ui,sans-serif;text-align:center;background:#fff;color:#13213a">
+    <p id="tgMsg" aria-live="polite" style="min-height:26px;margin:10px 0 6px;font-weight:700;font-size:17px"></p>
+    <button type="submit" style="min-height:50px;padding:0 28px;border:3px solid #13213a;border-radius:14px;background:#2ec4b6;color:#0c1c33;font:800 19px 'Baloo 2',ui-rounded,system-ui,sans-serif;box-shadow:0 4px 0 #13213a;cursor:pointer">Continue</button>
+  </form>
+</div>
+
+<header>
+  <div class="brand"><a class="home" href="./">All games</a><h1>Blank Slate Studio</h1></div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" id="tab-play" role="tab" aria-selected="true">Play</button>
+    <button class="tab" id="tab-build" role="tab" aria-selected="false">Build</button>
+    <button class="tab" id="tab-level" role="tab" aria-selected="false">Map</button>
+    <button class="tab" id="tab-music" role="tab" aria-selected="false">Music</button>
+  </nav>
+</header>
+
+<main>
+  <section id="play">
+    <div class="bbreak runprompt" id="runPrompt" hidden role="alert"><b>Not run yet!</b><span>You changed your game but didn't run it yet, so you're playing the old version.</span><button class="btn go" id="rpRun">Run my code</button><button class="btn" id="rpLater">Not now</button></div>
+    <div class="bbreak" id="builderBreak" hidden role="status"><b>Builder break!</b><span id="bbText"></span><button class="btn go" id="bbGo">Go build</button><button class="btn" id="bbLater">Keep playing</button></div>
+    <div class="card console">
+      <div class="marquee"><b id="gameName">My Game</b><span id="bestLine">No best score yet</span></div>
+      <div class="stage mstage"><canvas id="cv" aria-label="Game screen"></canvas></div>
+      <div class="mpad" aria-label="Touch buttons">
+        <div class="dpad"><button data-k="left" aria-label="Left">◀</button><button data-k="up" aria-label="Up">▲</button><button data-k="down" aria-label="Down">▼</button><button data-k="right" aria-label="Right">▶</button></div>
+        <button class="abtn" data-k="space" aria-label="Jump (space)">JUMP</button>
+      </div>
+      <div class="controls">
+        <button class="btn" id="bigBtn" aria-pressed="false">Full screen</button><button class="btn" id="padsBtn" aria-pressed="true">Touch buttons: on</button>
+        <button class="btn" id="musicToggle" aria-pressed="true">Music: on</button>
+        <button class="btn" id="pauseBtn">Pause</button>
+        <button class="btn" id="restart">Restart</button>
+        <span class="tip">Arrow keys or W A S D to move, space to jump, P pauses.</span>
+      </div>
+    </div>
+    <div style="height:20px"></div>
+    <div class="card quests"><h2>Builder quests <small id="qCount"></small></h2><div class="qbar"><i id="qBar"></i></div><ul class="qlist" id="qList"></ul><div class="rewards"><h3>Rewards <small id="rankName"></small></h3><div id="rwList"></div></div><div class="qfoot"><button class="btn" id="qResetBtn">Reset quests</button></div></div>
+  </section>
+
+  <section id="build" class="build" hidden>
+    <div class="bbreak lockbar" id="playLock" hidden role="alert"><b>🔒 Time to build!</b><span>You played for 10 minutes. Change something in your game (not just a comment), then tap <b>Run my code</b> to unlock Play. <span id="lockHint"></span></span></div>
+    <div class="card" id="editorCard">
+      <div class="headrow"><h2>Your game</h2>
+        <div class="edbtns"><div class="modes" role="group" aria-label="Build with"><button id="modeBlocks" aria-pressed="true">Blocks</button><button id="modeCode" aria-pressed="false">Code</button></div><button class="btn small" id="undoEd" aria-label="Undo">↶ Undo</button><button class="btn small" id="redoEd" aria-label="Redo">↷ Redo</button><button class="btn" id="expandBtn" aria-pressed="false">Expand</button></div></div>
+      <div id="blocksArea">
+        <div id="blocklyDiv"></div>
+        <p class="ok" id="blockMsg"></p>
+        <div class="row">
+          <button class="btn" id="showGen">Show my code</button>
+          <button class="btn" id="toCode">Turn my blocks into code</button>
+        </div>
+        <pre id="genCode" hidden></pre>
+      </div>
+      <div id="codeArea" hidden>
+      <textarea id="code" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-label="Game code"></textarea>
+      </div>
+      <div class="row">
+        <button class="btn go" id="run">Run my code</button>
+        <button class="btn" id="example">Start over with example</button>
+        <button class="btn" id="blank">Start blank</button>
+      </div>
+      <div class="err" id="err" role="alert"></div>
+      <p class="ok" id="ok"></p>
+    </div>
+    <div class="side">
+      <div class="card">
+        <h2>Save and open</h2>
+        <p class="hint" style="margin-top:0">Download a file of your whole game: code, pictures, music and best scores. Open it later to keep going.</p>
+        <div class="row" style="margin-top:0">
+          <button class="btn go" id="saveGame">Download my game</button>
+          <label class="btn filebtn">Open a game file<input type="file" id="openGame" accept=".json,application/json,text/plain"></label>
+        </div>
+        <div class="row" id="confirmOpen" hidden>
+          <button class="btn go" id="yesOpen">Yes, open it</button>
+          <button class="btn" id="noOpen">Cancel</button>
+        </div>
+        <div class="err" id="saveErr"></div>
+        <p class="ok" id="saveOk"></p>
+      </div>
+      <div class="card">
+        <h2>Map letters</h2>
+        <p class="hint" style="margin-top:0">Each line is one row of the map. x counts squares to the right, y counts squares down.</p>
+        <ul class="legend">
+          <li><code>=</code>ground</li><li><code>#</code>block</li>
+          <li><code>^</code>spikes (deadly)</li><li><code>C</code>coin</li>
+          <li><code>J</code>bounce pad</li><li><code>G</code>goal flag</li>
+          <li><code>@</code>start spot</li><li><code>␣</code>empty space</li>
+        </ul>
+        <p class="hint">Any other letter can be your own tile (addTile) or a spot for sprites (spritesFromTiles).</p>
+      </div>
+      <div class="card" id="pickCard" hidden>
+        <h2>Pick a color</h2>
+        <p class="hint" style="margin-top:0">1. Tap the line in your code with the color. 2. Pick a color. 3. Tap "Put it in my code".</p>
+        <div class="swatches" id="swatches"></div>
+        <div class="pickrow">
+          <label class="pickwrap" aria-label="Choose any color"><input type="color" id="colorPick" value="#ff4f8b"></label>
+          <code id="colorCode">"#ff4f8b"</code>
+          <button class="btn go" id="putColor">Put it in my code</button>
+        </div>
+        <p class="ok" id="colorOk">Color names work too, like "gold", "hotpink" or "skyblue".</p>
+      </div>
+      <div class="card">
+        <h2>Your pictures</h2>
+        <label class="field">1. Choose a picture <input type="file" id="file" accept="image/*"></label>
+        <div class="paste" id="pasteBox" contenteditable="true" role="textbox" aria-label="Paste a picture here">…or press and hold here, then tap Paste</div>
+        <div class="editor" id="editor" hidden>
+          <canvas id="ecan" aria-label="Your picture. Tap a spot to erase that color."></canvas>
+          <p class="hint">Tap the background to erase it. Tap more spots to erase more. Checkers mean see-through.</p>
+          <div class="row">
+            <button class="btn go" id="autoBg">Remove background</button>
+            <button class="btn" id="undoBg">Undo</button>
+            <button class="btn" id="resetBg">Start over</button>
+          </div>
+          <label class="ctl" style="margin-top:12px">Eraser strength <input type="range" id="tol" min="10" max="140" step="5" value="45"></label>
+        </div>
+        <label class="field">2. Give it a short name <input type="text" id="picName" placeholder="like: dog" autocapitalize="off" autocorrect="off"></label>
+        <button class="btn go" id="addPic">Add picture</button>
+        <div class="err" id="picErr"></div>
+        <div class="pics" id="pics"></div>
+      </div>
+      <div class="card cheat">
+        <h2>Code cheat sheet</h2>
+        <dl>
+          <dt>scene("level 1", ` ... `);</dt><dd>A screen or level, with a map drawn in letters. The first scene shows first. A scene with no map is a blank screen, good for titles.</dd>
+          <dt>whenScene("level 1", function() { ... });</dt><dd>Runs when that scene starts. Make your sprites here.</dd>
+          <dt>goToScene("level 2");  nextScene();
+restartScene();  getScene()</dt><dd>Move between scenes. The G goal flag goes to the next scene by itself.</dd>
+          <dt>makeSprite("hero", "🦊", 2, 3);</dt><dd>A sprite with a name, a look (emoji, picture name, or color) and an x, y spot.</dd>
+          <dt>tileX("@")  tileY("@")</dt><dd>Where a letter is on the map. Great for start spots.</dd>
+          <dt>spritesFromTiles("E", "enemy", "👾", function(me) {
+  me.patrol(2);
+});</dt><dd>Turns every E on the map into a sprite, then runs your code for each one.</dd>
+          <dt>control(getSprite("hero"), "platformer");</dt><dd>Arrow keys or W A S D move it. Use "topdown" for games seen from above. Add "arrows" or "wasd" for two players.</dd>
+          <dt>follow(getSprite("hero"));</dt><dd>The camera follows that sprite.</dd>
+          <dt>getSprite("hero")  getSprites("enemy")
+countSprites("enemy")</dt><dd>Find one sprite, a list of every sprite with that name, or how many there are.</dd>
+          <dt>me.move(1, 0)  me.goTo(5, 2)  me.jump()
+me.moveToward(getSprite("hero"), 3)
+me.patrol(2)  me.stop()  me.remove()</dt><dd>Things a sprite can do. Walls stop it.</dd>
+          <dt>me.x  me.y  me.vx  me.vy  me.speed
+me.jumpPower  me.size  me.physics</dt><dd>Facts you can read or change. vx and vy are its speed. physics is "platform", "topdown" or "ghost".</dd>
+          <dt>me.setLook("😎")  me.say("Hi!", 2)
+me.hide()  me.show()  me.faceLeft = true</dt><dd>How a sprite looks. Use faceLeft if your picture walks backwards.</dd>
+          <dt>me.data.health = 3;</dt><dd>Notes a sprite keeps for itself. Every clone has its own.</dd>
+          <dt>me.clone()  cloneAt(me, 5, 0)</dt><dd>Make a copy, with the same name, so the same events work on it.</dd>
+          <dt>me.touching("enemy")  me.touchingTile("C")
+me.distanceTo(getSprite("hero"))</dt><dd>Check what a sprite is touching, and how far away something is.</dd>
+          <dt>whenTouch("hero", "enemy", function(me, other) { ... });</dt><dd>Runs when two sprites touch. me is the first, other is the second.</dd>
+          <dt>whenTouchTile("hero", "C", function(me) { ... });</dt><dd>Runs when a sprite steps onto a tile.</dd>
+          <dt>whenKey("space", function() { ... });
+isKeyDown("left")</dt><dd>Keys: "space", "up", "down", "left", "right", letters, or "any".</dd>
+          <dt>whenTapped("hero", function(me) { ... });</dt><dd>Runs when a sprite is tapped. Use "stage" for anywhere.</dd>
+          <dt>forever(function() { ... });
+every(2, function() { ... });</dt><dd>Code that runs 60 times a second, or every few seconds.</dd>
+          <dt>addTile("L", "🔥", "deadly");</dt><dd>Your own map letter. Types: "solid", "deadly", "collect", "bounce", "goal", "decoration", and "portal" (a reward).</dd>
+          <dt>setTile(5, 3, "#")  getTile(5, 3)</dt><dd>Change or check the map while you play.</dd>
+          <dt>setScore(0)  changeScore(5)  getScore()
+setLives(3)  changeLives(-1)  getLives()</dt><dd>Score shows at the top. Lives show as hearts once you set them.</dd>
+          <dt>hurt();  win("You did it!");  gameOver();</dt><dd>Lose a life and restart the scene, or end the game.</dd>
+          <dt>showText("Level 1", 2);  hideText();</dt><dd>Big words in the middle of the screen. 0 seconds means it stays.</dd>
+          <dt>game.background = "#7fd4ff";
+game.gravity = 30;  game.viewWidth = 16;</dt><dd>Background color or picture, how fast things fall, and how many squares fit across the screen.</dd>
+          <dt>let lives = 3;
+function cheer() { ... }</dt><dd>Your own variables and functions. In Blocks, open Variables and Functions.</dd>
+          <dt>me.dash();  slowMotion(2);
+addTile("P", "🌀", "portal");  me.shield(3);</dt><dd>🔒 Reward powers. Finish Builder quests to unlock them.</dd>
+          <dt>say("Nice!");  playSound("coin");</dt><dd>Sounds: "jump", "crash", "coin", "pop", "laser", "boing", "kick", "snare", "clap", "hat".</dd>
+          <dt>randomChance(20)  randomNumber(1, 6)</dt><dd>Random surprises.</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="level" hidden>
+    <div class="card lp">
+      <div class="mhead">
+        <h2>Map painter</h2>
+        <label class="ctl">Scene <select id="lpScene"></select></label>
+        <button class="btn go" id="lpTest">Save and test</button>
+        <button class="btn" id="lpUndo">Undo</button>
+        <label class="ctl">Zoom <input type="range" id="lpZoom" min="22" max="56" value="36"></label>
+      </div>
+      <p class="hint">Pick a scene and a tile, then tap or drag on the grid. Pick ✋ Move to slide along your map. <b id="lpStatus"></b></p>
+      <div class="palette" id="lpPal"></div>
+      <div class="lpwrap" id="lpWrap"><div class="lpspacer" id="lpSpacer"><canvas id="lpCan" aria-label="Map grid. Tap squares to place the chosen tile."></canvas></div></div>
+      <div class="row">
+        <button class="btn" id="lpLeft">◀ Scroll</button><button class="btn" id="lpRight">Scroll ▶</button>
+        <button class="btn" id="lpLonger">Make longer</button><button class="btn" id="lpShorter">Make shorter</button>
+        <button class="btn" id="lpTaller">Add a row on top</button><button class="btn" id="lpLower">Remove top row</button><button class="btn" id="lpBottom">Add a row at the bottom</button>
+        <button class="btn" id="lpClear">Clear map</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="music" hidden>
+    <div class="card">
+      <div class="mhead">
+        <h2>Make a soundtrack</h2>
+        <button class="btn go" id="mPlay">Play</button>
+        <label class="ctl">Speed <input type="range" id="tempo" min="60" max="180" step="5"> <output id="tempoOut">128</output></label>
+        <label class="ctl">Melody <select id="voice"><option value="bell">Bell</option><option value="chip">Video game</option><option value="soft">Soft</option></select></label>
+        <button class="btn" id="mStarter">Starter beat</button>
+        <button class="btn" id="mClear">Clear</button>
+      </div>
+      <p class="hint">Tap squares to turn sounds on. It loops while you play and starts over each time you press start.</p>
+      <div class="scroll"><div class="grid" id="grid"></div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } }
+};
+const readJSON = (k, d) => { try { return JSON.parse(store.get(k)) || d; } catch(e){ return d; } };
+const KEYP0 = 'mgs-';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const EXAMPLE = `// ===== MY GAME =====
+// Change things below, then tap "Run my code"!
+// x goes right, y goes DOWN. Both count squares on the map.
+
+game.name = "Fox Quest";
+game.background = "#7fd4ff";
+game.gravity = 30;          // bigger = fall faster
+
+// Tiles: addTile(letter, look, type)
+// Types: "solid", "deadly", "collect", "bounce", "goal", "decoration"
+addTile("L", "🔥", "deadly");
+addTile("T", "🌳", "decoration");
+
+// A variable you can change
+let startLives = 3;
+
+// Scenes. Each scene can have its own map. The first scene shows first.
+//  #  =  solid    ^  spikes    C  coin    J  bounce pad
+//  G  goal flag   @  start spot (invisible)   E  snail (made into sprites below)
+scene("title");
+scene("level 1", \`
+
+
+
+                                C C C                   G
+             C C       E                   C   C       ###
+   @                 #####    E          #######    E
+=========  =====^^======== ======  ====LL========= ==========
+=========  =============== ======  ==============  ==========
+\`);
+scene("the end");
+
+whenStart(function() {
+  setLives(startLives);
+});
+
+// The title screen
+whenScene("title", function() {
+  showText("Fox Quest! Press space or tap to start");
+});
+whenKey("space", function() {
+  if (getScene() == "title") {
+    goToScene("level 1");
+  }
+});
+whenTapped("stage", function() {
+  if (getScene() == "title") {
+    goToScene("level 1");
+  }
+});
+
+// Level 1: make the fox and the snails
+whenScene("level 1", function() {
+  makeSprite("fox", "🦊", tileX("@"), tileY("@"));
+  control(getSprite("fox"), "platformer");
+  follow(getSprite("fox"));
+  spritesFromTiles("E", "snail", "🐌", function(me) {
+    me.patrol(2);
+  });
+});
+
+// Jump on snails to beat them!
+whenTouch("fox", "snail", function(me, other) {
+  if (me.vy > 0) {
+    other.remove();
+    me.jump();
+    changeScore(5);
+    playSound("pop");
+  } else {
+    hurt();
+  }
+});
+
+// A function you made: cheer("words")
+function cheer(words) {
+  showText(words);
+  playSound("coin");
+}
+
+whenScene("the end", function() {
+  cheer("You win! Score: " + getScore());
+});
+`;
+const EXAMPLE_CODE = EXAMPLE;
+const EXAMPLE_MAP_TEXT = "\n\n\n                                C C C                   G\n             C C       E                   C   C       ###\n   @                 #####    E          #######    E\n=========  =====^^======== ======  ====LL========= ==========\n=========  =============== ======  ==============  ==========";
+
+// ---------- Game state ----------
+let images = readJSON(KEYP0 + 'images', {});
+let best = readJSON(KEYP0 + 'best', {});
+let game, customTiles, hooks, scenes, sceneOrder, levelLines = [], LW = 0, LH = 0, painting = false;
+const BUILTIN = {
+  '#': { type: 'solid', look: '@block' }, '=': { type: 'solid', look: '@ground' }, '^': { type: 'deadly', look: '@spike' },
+  'C': { type: 'collect', look: '@coin' }, 'J': { type: 'bounce', look: '@spring' }, 'G': { type: 'goal', look: '@flag' },
+  '@': { type: 'decoration', look: '@start' }
+};
+const TYPES = ['solid', 'deadly', 'collect', 'bounce', 'goal', 'decoration', 'portal'];
+function freshGame(){
+  game = { name: 'My Game', background: '#7fd4ff', background2: '', gravity: 30, viewWidth: 16, viewHeight: 10,
+    groundColor: '#3b2e7a', blockColor: '#8f6bff', showScore: true, music: true };
+  customTiles = {}; scenes = {}; sceneOrder = [];
+  hooks = { start: [], scene: [], frame: [], every: [], key: [], tap: [], touch: [], tile: [] };
+}
+const DEFAULT_MAP = '\n\n\n   @\n==========';
+function tileDef(ch){ return customTiles[ch] || BUILTIN[ch] || null; }
+const levelChangedFrom = (a, b) => String(a).replace(/\s+$/gm, '').trim() !== String(b).replace(/\s+$/gm, '').trim();
+function splitMap(text){
+  let lines = String(text ?? '').replace(/\t/g, '    ').split('\n');
+  if (lines.length && !lines[0].trim()) lines.shift();
+  if (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  return lines.slice(0, 60).map(l => l.slice(0, 300));
+}
+
+// ---------- Runtime ----------
+let mode = 'ready', grid = [], mapW = 0, mapH = 0, sprites = [], curScene = '', pendingScene = null, sceneTime = 0, totalTime = 0;
+let score = 0, sceneScore = 0, lives = 0, livesOn = false, banner = null, endText = '', camTarget = null, cam = { x: 0, y: 0 };
+let particles = [], shake = 0, slowUntil = 0, perfNow = 0, nextId = 1, touchingPairs = new Set();
+const keysDown = new Set();
+function loadMap(name){
+  const s = scenes[name]; const lines = s ? s.lines : [];
+  mapH = lines.length; mapW = Math.max(1, ...lines.map(l => l.length));
+  grid = lines.map(l => (l + ' '.repeat(mapW)).slice(0, mapW).split(''));
+  levelLines = lines; LH = mapH; LW = mapW;
+}
+function cell(c, r){ return (r >= 0 && r < mapH && c >= 0 && c < mapW) ? grid[r][c] : ' '; }
+function solidAt(c, r){
+  if (c < 0 || c >= mapW) return true;        // the sides of the map are walls
+  if (r < 0 || r >= mapH) return false;
+  const d = tileDef(grid[r][c]); return !!d && (d.type === 'solid' || d.type === 'bounce');
+}
+function boxHits(x, y, w, h){
+  for (let r = Math.floor(y); r <= Math.floor(y + h - 1e-6); r++)
+    for (let c = Math.floor(x); c <= Math.floor(x + w - 1e-6); c++) if (solidAt(c, r)) return true;
+  return false;
+}
+
+// ---------- Sprites ----------
+function spriteApi(sp){ return sp; }
+function makeSpriteObj(name, look, x, y){
+  const sp = {
+    id: nextId++, name: String(name ?? 'sprite'), look: look ?? '🙂', x: Number(x) || 0, y: Number(y) || 0, vx: 0, vy: 0,
+    size: 1, speed: 6, jumpPower: 12, physics: 'topdown', visible: true, flip: false, data: {}, onGround: false,
+    controls: null, patrolSpeed: 0, dead: false, bubble: null, tilesNow: new Set(), dashT: 0, shieldT: 0, airT: 0,
+    move(dx, dy){ moveBy(sp, Number(dx) || 0, Number(dy) || 0); },
+    goTo(x, y){ sp.x = Number(x) || 0; sp.y = Number(y) || 0; },
+    moveToward(target, speed){ const t = resolve(target); if (!t) return; const dx = t.x - sp.x, dy = t.y - sp.y, d = Math.hypot(dx, dy); if (d < .01) return; const st = Math.min(d, (Number(speed) || sp.speed) / 60); moveBy(sp, dx / d * st, sp.physics === 'platform' ? 0 : dy / d * st); },
+    jump(power){ sp.vy = -(Number(power) || sp.jumpPower); sp.onGround = false; sfx('jump'); },
+    setLook(l){ sp.look = l; },
+    say(text, secs){ sp.bubble = { text: String(text), t: Number(secs) || 2 }; },
+    hide(){ sp.visible = false; }, show(){ sp.visible = true; },
+    remove(){ sp.dead = true; },
+    stop(){ sp.vx = 0; sp.vy = 0; sp.patrolSpeed = 0; },
+    clone(){ return cloneSprite(sp); },
+    touching(target){ return touchingAny(sp, target); },
+    touchingTile(letter){ return tilesUnder(sp).some(([c, r]) => cell(c, r) === String(letter)); },
+    distanceTo(target){ const t = resolve(target); return t ? Math.hypot(t.x - sp.x, t.y - sp.y) : 0; },
+    control(style, keys){ controlSprite(sp, style, keys); },
+    patrol(speed){ sp.patrolSpeed = Number(speed) || 2; if (!sp.patrolDir) sp.patrolDir = -1; },
+    // reward powers
+    dash(){ if (!powerOk('dash')) return; sp.dashT = .25; sfx('laser'); sparkle(sp, '#7fd4ff', 10); },
+    shield(s){ if (!powerOk('master')) return; sp.shieldT = Math.max(sp.shieldT, Number(s) || 3); }
+  };
+  return sp;
+}
+function addSprite(sp){ sprites.push(sp); if (sp.controls && !camTarget) camTarget = sp; return sp; }
+function cloneSprite(sp){
+  const c = makeSpriteObj(sp.name, sp.look, sp.x, sp.y);
+  ['vx', 'vy', 'size', 'speed', 'jumpPower', 'physics', 'visible', 'flip', 'patrolSpeed', 'patrolDir'].forEach(k => c[k] = sp[k]);
+  c.data = Object.assign({}, sp.data);
+  return addSprite(c);
+}
+function resolve(t){ if (!t) return null; if (typeof t === 'string') return sprites.find(s => !s.dead && s.name === t) || null; return t.dead ? null : t; }
+const boxOf = sp => { const s = Math.max(.2, Number(sp.size) || 1), i = .12 * s; return { x: sp.x + i, y: sp.y + (sp.physics === 'platform' ? 0 : i), w: s - 2 * i, h: s - (sp.physics === 'platform' ? 0 : 2 * i) }; };
+function overlap(a, b){ const A = boxOf(a), B = boxOf(b), p = .05; return A.x + p < B.x + B.w && B.x + p < A.x + A.w && A.y + p < B.y + B.h && B.y + p < A.y + A.h; }
+function touchingAny(sp, target){
+  if (typeof target === 'string') return sprites.some(o => o !== sp && !o.dead && o.name === target && overlap(sp, o));
+  const t = resolve(target); return !!t && t !== sp && overlap(sp, t);
+}
+function tilesUnder(sp){
+  const b = boxOf(sp), out = [];
+  for (let r = Math.floor(b.y); r <= Math.floor(b.y + b.h - 1e-6); r++) for (let c = Math.floor(b.x); c <= Math.floor(b.x + b.w - 1e-6); c++) out.push([c, r]);
+  return out;
+}
+function moveBy(sp, dx, dy){
+  if (sp.physics === 'ghost'){ sp.x += dx; sp.y += dy; return; }
+  const b = boxOf(sp), ix = b.x - sp.x, iy = b.y - sp.y;
+  // sideways
+  if (dx){
+    const nx = b.x + dx;
+    if (!boxHits(nx, b.y + .002, b.w, b.h - .004)) sp.x += dx;
+    else {
+      if (dx > 0){ const cc = Math.floor(nx + b.w - 1e-6); sp.x = cc - b.w - ix - 1e-4; } else { const cc = Math.floor(nx); sp.x = cc + 1 - ix + 1e-4; }
+      sp.vx = 0; sp.hitWall = true;
+    }
+  }
+  // up and down
+  if (dy){
+    const nb = boxOf(sp), ny = nb.y + dy;
+    if (!boxHits(nb.x + .002, ny, nb.w - .004, nb.h)) sp.y += dy;
+    else {
+      if (dy > 0){
+        const rr = Math.floor(ny + nb.h - 1e-6); sp.y = rr - nb.h - iy;
+        sp.onGround = true;
+        // bounce pads
+        for (let c = Math.floor(nb.x + .002); c <= Math.floor(nb.x + nb.w - .002); c++){ const d = tileDef(cell(c, rr)); if (d && d.type === 'bounce'){ sp.vy = -sp.jumpPower * 1.45; sfx('boing'); return; } }
+      } else { const rr = Math.floor(ny); sp.y = rr + 1 - iy; }
+      sp.vy = 0;
+    }
+  }
+}
+function controlSprite(sp, style, keys){
+  sp = resolve(sp); if (!sp) return;
+  style = String(style || 'platformer').toLowerCase().replace(/[^a-z]/g, '');
+  sp.controls = { style: style.startsWith('top') ? 'topdown' : 'platformer', keys: String(keys || 'both').toLowerCase() };
+  sp.physics = sp.controls.style === 'platformer' ? 'platform' : 'topdown';
+  if (!camTarget) camTarget = sp;
+}
+const KEYSETS = { arrows: { l: ['left'], r: ['right'], u: ['up'], d: ['down'], j: ['up', 'space'] }, wasd: { l: ['a'], r: ['d'], u: ['w'], d: ['s'], j: ['w', 'space'] } };
+function held(names){ return names.some(n => keysDown.has(n)); }
+function stepSprite(sp, dt){
+  sp.dashT = Math.max(0, sp.dashT - dt); sp.shieldT = Math.max(0, sp.shieldT - dt); sp.hitWall = false;
+  if (sp.bubble){ sp.bubble.t -= dt; if (sp.bubble.t <= 0) sp.bubble = null; }
+  const ctl = sp.controls;
+  if (ctl){
+    const ks = ctl.keys === 'arrows' ? [KEYSETS.arrows] : ctl.keys === 'wasd' ? [KEYSETS.wasd] : [KEYSETS.arrows, KEYSETS.wasd];
+    const on = k => ks.some(s => held(s[k]));
+    const dir = (on('r') ? 1 : 0) - (on('l') ? 1 : 0), sp5 = Math.max(0, Number(sp.speed) || 5);
+    if (dir) sp.flip = dir < 0 ? !sp.faceLeft : !!sp.faceLeft;
+    if (ctl.style === 'platformer'){
+      sp.vx += (dir * sp5 - sp.vx) * Math.min(1, dt * 14);
+      if (on('j') && (sp.onGround || sp.airT < .09) && !sp.jumpHeld){ sp.jump(); sp.jumpHeld = true; }
+      if (!on('j')) sp.jumpHeld = false;
+    } else {
+      const vy = (on('d') ? 1 : 0) - (on('u') ? 1 : 0), n = Math.hypot(dir, vy) || 1;
+      sp.vx = dir / n * sp5; sp.vy = vy / n * sp5;
+    }
+  }
+  if (sp.patrolSpeed){
+    const s = sp.patrolSpeed * (sp.patrolDir || -1); sp.vx = s;
+    if (s) sp.flip = (s < 0) !== !!sp.faceLeft;
+  }
+  let vx = sp.vx;
+  if (sp.dashT > 0) vx = (sp.flip !== !!sp.faceLeft ? -1 : 1) * Math.max(Math.abs(sp.speed) * 3, 15);
+  if (sp.physics === 'platform'){ sp.vy = Math.min(22, sp.vy + (Number(game.gravity) || 0) * dt); }
+  const wasGround = sp.onGround; sp.onGround = false;
+  moveBy(sp, vx * dt, (sp.physics === 'platform' || sp.physics === 'ghost' || !ctl ? sp.vy : sp.vy) * dt);
+  if (sp.physics === 'platform' && !sp.onGround && sp.vy >= 0){ const b = boxOf(sp); if (boxHits(b.x + .002, b.y + b.h + .01, b.w - .004, .02)) sp.onGround = true; }
+  sp.airT = sp.onGround ? 0 : sp.airT + dt;
+  if (sp.patrolSpeed){
+    const b = boxOf(sp), ahead = sp.patrolDir > 0 ? b.x + b.w + .05 : b.x - .05;
+    const edge = sp.physics === 'platform' && sp.onGround && !solidAt(Math.floor(ahead), Math.floor(b.y + b.h + .1));
+    if (sp.hitWall || edge || (sp.physics !== 'platform' && solidAt(Math.floor(ahead), Math.floor(b.y + b.h / 2)))) sp.patrolDir = -(sp.patrolDir || -1);
+  }
+  if (sp.y > mapH + 6 && sp.controls) hurt();
+  else if (sp.y > mapH + 30) sp.dead = true;
+}
+function tileEvents(sp){
+  const now = new Set();
+  tilesUnder(sp).forEach(([c, r]) => {
+    const ch = cell(c, r), d = tileDef(ch); if (!d || ch === ' ') return;
+    const key = c + ',' + r; now.add(key);
+    if (sp.tilesNow.has(key)) return;
+    hooks.tile.forEach(h => { if (h.name === sp.name && h.letter === ch) safe(() => h.fn(sp, c, r)); });
+    if (!sp.controls || sp.dead) return;
+    if (d.type === 'collect'){ grid[r][c] = ' '; score += 1; sfx('coin'); sparkle({ x: c, y: r, size: 1 }, '#ffd23f', 10); }
+    else if (d.type === 'deadly' && sp.shieldT <= 0) hurt();
+    else if (d.type === 'goal') nextScene();
+    else if (d.type === 'portal' && powerOk('portal')){
+      const others = []; for (let rr = 0; rr < mapH; rr++) for (let cc = 0; cc < mapW; cc++) if (grid[rr][cc] === ch && (cc !== c || rr !== r)) others.push([cc, rr]);
+      if (others.length){ const [cc, rr] = others[Math.floor(Math.random() * others.length)]; sp.x = cc; sp.y = rr; sp.tilesNow = new Set([cc + ',' + rr]); sfx('laser'); sparkle(sp, '#8f6bff', 14); return; }
+    }
+  });
+  sp.tilesNow = now;
+}
+
+// ---------- Scenes and the game ----------
+function goToScene(name){ name = String(name); if (!scenes[name]){ say(`There's no scene called "${name}".`); return; } pendingScene = name; }
+function startScene(name){
+  curScene = name; pendingScene = null; loadMap(name);
+  sprites = []; camTarget = null; sceneTime = 0; sceneScore = score; touchingPairs = new Set(); banner = null; particles = [];
+  hooks.scene.forEach(h => { if (h.name === name) safe(() => h.fn()); });
+}
+function nextScene(){ const i = sceneOrder.indexOf(curScene); if (i >= 0 && i < sceneOrder.length - 1) goToScene(sceneOrder[i + 1]); else win(); }
+function restartScene(){ score = sceneScore; pendingScene = curScene; }
+let hurtT = 0;
+function hurt(){
+  if (mode !== 'playing' || hurtT > 0) return;
+  hurtT = .6; sfx('crash'); shake = .35;
+  if (livesOn){ lives--; if (lives <= 0){ lives = 0; gameOver(); return; } }
+  restartScene();
+}
+function win(text){ if (mode !== 'playing') return; mode = 'won'; endText = text ? String(text) : 'You win!'; stopMusic(); prizeTune(); saveBest(); }
+function gameOver(text){ if (mode !== 'playing') return; mode = 'over'; endText = text ? String(text) : 'Game over'; stopMusic(); saveBest(); }
+function saveBest(){ const k = String(game.name); if (!best[k] || score > best[k]){ best[k] = score; store.set(KEYP0 + 'best', JSON.stringify(best)); } updateBestLine(); }
+function updateBestLine(){ const b = best[String(game?.name)]; $('bestLine').textContent = b ? `Best score: ${b}` : 'No best score yet'; }
+function startGame(){
+  score = 0; lives = 0; livesOn = false; totalTime = 0; hurtT = 0; mode = 'playing'; keysDown.clear();
+  everyReset();
+  hooks.start.forEach(fn => safe(() => fn()));
+  startScene(pendingScene && scenes[pendingScene] ? pendingScene : sceneOrder[0]);
+  if (game.music !== false && musicOn) restartMusic();
+}
+function everyReset(){ hooks.every.forEach(h => h.t = 0); }
+function fullRestart(){
+  stopMusic(); mode = 'ready'; pendingScene = null; sprites = []; particles = []; banner = null; keysDown.clear();
+  curScene = sceneOrder[0]; loadMap(curScene); cam = { x: 0, y: 0 };
+  $('pauseBtn').textContent = 'Pause'; updateBestLine();
+}
+function primaryAction(){
+  audio();
+  if (mode === 'ready' || ((mode === 'won' || mode === 'over') && overT <= 0)){ overT = 0; startGame(); }
+  else if (mode === 'paused') setPaused(false);
+}
+let overT = 0;
+
+// ---------- Effects ----------
+function sparkle(sp, color, n){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) n = Math.min(n, 3);
+  const s = Number(sp.size) || 1;
+  for (let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 4; particles.push({ x: sp.x + s / 2, y: sp.y + s / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .6, max: .6, color }); }
+}
+let msgs = [];
+function say(text){ msgs.push({ text: String(text), t: 2.4 }); if (msgs.length > 3) msgs.shift(); }
+
+// ---------- Student commands ----------
+const api = {
+  scene(name, map){ name = String(name ?? 'level'); if (!scenes[name]) sceneOrder.push(name); scenes[name] = { lines: splitMap(map) }; },
+  goToScene, nextScene, restartScene, getScene(){ return curScene; },
+  restartGame(){ pendingScene = null; mode = 'ready'; startGame(); },
+  addTile(letter, look, type){
+    letter = String(letter);
+    if (letter.length !== 1) throw new Error('addTile needs a single letter, like "T"');
+    type = String(type || 'solid').toLowerCase();
+    if (!TYPES.includes(type)) throw new Error(`"${type}" isn't a tile type. Use one of: ${TYPES.join(', ')}`);
+    customTiles[letter] = { type, look };
+  },
+  setTile(x, y, letter){ const c = Math.floor(x), r = Math.floor(y); if (r >= 0 && r < mapH && c >= 0 && c < mapW) grid[r][c] = String(letter || ' ').slice(0, 1); },
+  getTile(x, y){ return cell(Math.floor(x), Math.floor(y)).trim(); },
+  findTile(letter){ for (let r = 0; r < mapH; r++) for (let c = 0; c < mapW; c++) if (grid[r][c] === String(letter)) return { x: c, y: r }; return null; },
+  findTiles(letter){ const out = []; for (let r = 0; r < mapH; r++) for (let c = 0; c < mapW; c++) if (grid[r][c] === String(letter)) out.push({ x: c, y: r }); return out; },
+  tileX(letter){ const t = api.findTile(letter); return t ? t.x : 1; },
+  tileY(letter){ const t = api.findTile(letter); return t ? t.y : 1; },
+  makeSprite(name, look, x, y){ return addSprite(makeSpriteObj(name, look, x, y)); },
+  spritesFromTiles(letter, name, look, fn){
+    const made = [];
+    api.findTiles(letter).forEach(({ x, y }) => { grid[y][x] = ' '; const sp = addSprite(makeSpriteObj(name, look, x, y)); made.push(sp); if (typeof fn === 'function') safe(() => fn(sp)); });
+    return made;
+  },
+  cloneAt(sp, x, y){ sp = resolve(sp); if (!sp) return null; const c = cloneSprite(sp); c.goTo(x, y); return c; },
+  getSprite(name){ return resolve(String(name)); },
+  getSprites(name){ return sprites.filter(s => !s.dead && (name == null || s.name === String(name))); },
+  countSprites(name){ return api.getSprites(name).length; },
+  control: controlSprite,
+  follow(sp){ camTarget = resolve(sp); },
+  whenStart(fn){ if (typeof fn === 'function') hooks.start.push(fn); },
+  whenScene(name, fn){ if (typeof fn === 'function') hooks.scene.push({ name: String(name), fn }); },
+  forever(fn){ if (typeof fn === 'function') hooks.frame.push(fn); },
+  every(sec, fn){ if (typeof fn === 'function') hooks.every.push({ sec: Math.max(.05, Number(sec) || 1), fn, t: 0 }); },
+  whenKey(key, fn){ if (typeof fn === 'function') hooks.key.push({ key: normKeyName(key), fn }); },
+  isKeyDown(key){ return keysDown.has(normKeyName(key)); },
+  whenTapped(name, fn){ if (typeof fn === 'function') hooks.tap.push({ name: String(name), fn }); },
+  whenTouch(a, b, fn){ if (typeof fn === 'function') hooks.touch.push({ a: String(a), b: String(b), fn }); },
+  whenTouchTile(name, letter, fn){ if (typeof fn === 'function') hooks.tile.push({ name: String(name), letter: String(letter), fn }); },
+  setScore(n){ score = Number(n) || 0; }, changeScore(n){ score += Number(n) || 0; }, getScore(){ return score; },
+  setLives(n){ lives = Math.max(0, Math.round(Number(n) || 0)); livesOn = true; }, changeLives(n){ livesOn = true; lives = Math.max(0, lives + Math.round(Number(n) || 0)); if (lives <= 0) gameOver(); }, getLives(){ return lives; },
+  getTime(){ return Math.round(sceneTime * 10) / 10; },
+  showText(text, secs){ banner = text == null || text === '' ? null : { text: String(text), t: Number(secs) || 0 }; },
+  hideText(){ banner = null; },
+  hurt, win, gameOver,
+  say(text){ say(text); },
+  playSound(name){ sfx(name); },
+  randomChance(p){ return Math.random() * 100 < p; },
+  randomNumber(a, b){ a = Math.ceil(a); b = Math.floor(b); return a + Math.floor(Math.random() * (b - a + 1)); },
+  slowMotion(sec){ if (!powerOk('slowmo')) return; slowUntil = performance.now() + (Number(sec) || 1) * 1000; }
+};
+function normKeyName(k){
+  k = String(k ?? '').toLowerCase(); if (k !== ' ') k = k.trim();
+  return ({ ' ': 'space', spacebar: 'space', arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right', 'up arrow': 'up', 'down arrow': 'down', 'left arrow': 'left', 'right arrow': 'right', return: 'enter' })[k] || k;
+}
+function friendly(e){
+  const m = e && e.message ? e.message : String(e);
+  let hint = "Check your spelling, quotes, commas and ( ) { } pairs.";
+  if (/loop ran forever/i.test(m)) hint = '';
+  else if (/(me|other) is not defined|Can't find variable: (me|other)/i.test(m)) hint = '"me" and "other" only work inside an event that gives them, like whenTouch(..., function(me, other) { ... }).';
+  else if (/Cannot read propert|undefined is not an object|null is not an object/i.test(m)) hint = "Your code used a sprite or tile that isn't there. Check the name, and make the sprite before you use it.";
+  else if (/is not defined|Can't find variable/i.test(m)) hint = "A word isn't a command the game knows. Check the spelling and capital letters (like makeSprite, not makesprite).";
+  else if (/Unexpected end|missing \)|missing }|Unexpected EOF/i.test(m)) hint = "Something got opened but not closed. Every ( needs a ) and every { needs a }. A map needs a ` at both ends.";
+  else if (/addTile|tile type/i.test(m)) hint = '';
+  else if (/string|quote|Unterminated|Unexpected identifier/i.test(m)) hint = "Words need quotes on both sides, and items in a list need commas between them.";
+  return `Oops! ${hint ? hint + ' ' : ''}(Computer says: ${m})`;
+}
+let bugT = 0;
+function safe(fn){
+  window.__loops = 200000;
+  try { fn(); } catch(e){ $('err').textContent = friendly(e); $('err').classList.add('show'); if (Date.now() - bugT > 4000){ bugT = Date.now(); say('Your code has a bug. Check Build.'); } }
+}
+// Typed loops get the same safety check as blocks, so a loop that never ends can't freeze the iPad
+const LOOP_TRAP = 'if (--window.__loops < 0) throw new Error("A loop ran forever. Check your for and while loops.");';
+function addLoopTraps(src){
+  return src.replace(/\b(for|while)\s*\(((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)\s*\{/g, (m) => m + ' ' + LOOP_TRAP)
+            .replace(/\bdo\s*\{/g, m => m + ' ' + LOOP_TRAP);
+}
+function runCode(){
+  const src = currentSource();
+  lastRunSrc = src; if ($('runPrompt')) $('runPrompt').hidden = true;
+  freshGame();
+  let okRun = true;
+  window.__loops = 200000;
+  try {
+    const names = Object.keys(api);
+    new Function('game', ...names, addLoopTraps(src))(game, ...names.map(n => api[n]));
+    $('err').classList.remove('show');
+  } catch(e){
+    $('err').textContent = friendly(e); $('err').classList.add('show'); okRun = false;
+  }
+  if (!sceneOrder.length) api.scene('main', DEFAULT_MAP);
+  if (okRun) $('ok').textContent = `Code ran! ${sceneOrder.length} scene${sceneOrder.length > 1 ? 's' : ''}, ${Object.keys(customTiles).length} tile${Object.keys(customTiles).length === 1 ? '' : 's'} of your own.`; else $('ok').textContent = '';
+  document.title = game.name || 'Blank Slate Studio';
+  if (typeof showRankBadge === 'function' && typeof QUESTS !== 'undefined') showRankBadge(); else $('gameName').textContent = game.name;
+  musicOn = game.music !== false && $('musicToggle').getAttribute('aria-pressed') === 'true';
+  fullRestart();
+  if (typeof fillSceneMenu === 'function') fillSceneMenu();
+  if (typeof queueQuestCheck === 'function') queueQuestCheck();
+  return okRun;
+}
+// The painter edits one scene at a time
+let painterScene = '';
+function painterLines(){ const n = scenes[painterScene] ? painterScene : sceneOrder[0]; painterScene = n; return (scenes[n] ? scenes[n].lines : []).slice(); }
+
+// ---------- Drawing ----------
+const cv = $('cv'); let cx = cv.getContext('2d');
+const imgCache = {};
+function pictureFor(look){
+  const key = String(look ?? '').trim().toLowerCase();
+  if (!images[key]) return null;
+  if (!imgCache[key] || imgCache[key].src !== images[key]){ const im = new Image(); im.src = images[key]; imgCache[key] = im; }
+  return imgCache[key].complete ? imgCache[key] : null;
+}
+const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+function isColor(v){
+  v = String(v ?? '').trim();
+  if (!v || pictureFor(v)) return false;
+  if (/^#|^rgb|^hsl/.test(v)) return true;
+  return /^[a-z]+$/i.test(v) && !!(window.CSS && CSS.supports && CSS.supports('color', v));
+}
+function rr(x, y, w, h, r){ cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h); }
+function shade(hex, amt){
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex)); if (!m) return hex;
+  const n = parseInt(m[1], 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255;
+  const f = v => Math.max(0, Math.min(255, Math.round(amt < 0 ? v * (1 + amt) : v + (255 - v) * amt)));
+  return `rgb(${f(r)},${f(g)},${f(b)})`;
+}
+function drawLook(look, x, y, T, flip){
+  const pic = pictureFor(look);
+  cx.save(); cx.translate(x + T / 2, y + T / 2); if (flip) cx.scale(-1, 1);
+  if (pic){ const k = Math.min(T / pic.width, T / pic.height); cx.drawImage(pic, -pic.width * k / 2, -pic.height * k / 2, pic.width * k, pic.height * k); }
+  else if (isColor(look)){ cx.fillStyle = look; rr(-T * .45, -T * .45, T * .9, T * .9, T * .18); cx.fill(); cx.lineWidth = Math.max(2, T * .05); cx.strokeStyle = 'rgba(19,33,58,.6)'; cx.stroke(); }
+  else { cx.font = `${Math.round(T * .86)}px ${EMOJI_FONT}`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#000'; cx.fillText(String(look ?? ''), 0, T * .05); }
+  cx.restore();
+}
+function drawTile(d, x, y, T, c, ty){
+  const L = d.look;
+  if (L === '@block'){
+    cx.fillStyle = game.blockColor; rr(x + 1, y + 1, T - 2, T - 2, T * .12); cx.fill();
+    cx.fillStyle = 'rgba(255,255,255,.25)'; cx.fillRect(x + T * .12, y + T * .12, T * .76, T * .14);
+    cx.strokeStyle = 'rgba(19,33,58,.55)'; cx.lineWidth = Math.max(1.5, T * .04); rr(x + 1, y + 1, T - 2, T - 2, T * .12); cx.stroke();
+  } else if (L === '@ground'){
+    const top = ty <= 0 || ((levelLines[ty - 1] || '')[c] !== '=');
+    cx.fillStyle = game.groundColor; cx.fillRect(x, y, T + .5, T + .5);
+    if (top){ cx.fillStyle = '#34c759'; cx.fillRect(x, y, T + .5, T * .22); }
+  } else if (L === '@spike'){
+    cx.fillStyle = '#e8ecf6'; cx.strokeStyle = '#13213a'; cx.lineWidth = Math.max(1.5, T * .05);
+    for (let k = 0; k < 2; k++){ cx.beginPath(); cx.moveTo(x + k * T / 2 + T * .04, y + T); cx.lineTo(x + k * T / 2 + T / 4, y + T * .3); cx.lineTo(x + k * T / 2 + T / 2 - T * .04, y + T); cx.closePath(); cx.fill(); cx.stroke(); }
+  } else if (L === '@coin'){
+    const bob = Math.sin(perfNow / 300 + c) * T * .06;
+    cx.fillStyle = '#ffd23f'; cx.beginPath(); cx.arc(x + T / 2, y + T / 2 + bob, T * .27, 0, 7); cx.fill();
+    cx.lineWidth = Math.max(2, T * .06); cx.strokeStyle = '#c98a00'; cx.stroke();
+  } else if (L === '@spring'){
+    cx.fillStyle = '#ff4f8b'; rr(x + T * .1, y + T * .55, T * .8, T * .45, T * .1); cx.fill();
+    cx.fillStyle = '#ffd23f'; rr(x + T * .05, y + T * .45, T * .9, T * .16, T * .06); cx.fill();
+  } else if (L === '@flag'){
+    cx.fillStyle = '#13213a'; cx.fillRect(x + T * .22, y + T * .08, T * .08, T * .92);
+    cx.fillStyle = '#ff3b30'; cx.beginPath(); cx.moveTo(x + T * .3, y + T * .1); cx.lineTo(x + T * .85, y + T * .28); cx.lineTo(x + T * .3, y + T * .46); cx.closePath(); cx.fill();
+  } else if (L === '@start'){
+    if (painting){ cx.font = `${Math.round(T * .7)}px ${EMOJI_FONT}`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('🏁', x + T / 2, y + T / 2); }
+  } else drawLook(L, x, y, T, false);
+  if (d.type === 'portal' && !unlocked('portal')){ cx.font = `${Math.round(T * .4)}px ${EMOJI_FONT}`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('🔒', x + T * .75, y + T * .25); }
+}
+let view = { T: 32, ox: 0, oy: 0 };
+function draw(){
+  const dpr = Math.min(2, window.devicePixelRatio || 1), Wpx = cv.clientWidth, Hpx = cv.clientHeight;
+  if (cv.width !== Math.round(Wpx * dpr) || cv.height !== Math.round(Hpx * dpr)){ cv.width = Math.round(Wpx * dpr); cv.height = Math.round(Hpx * dpr); }
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const bg = isColor(game.background) ? game.background : '#7fd4ff';
+  if (game.background2 && isColor(game.background2)){ const g = cx.createLinearGradient(0, 0, 0, Hpx); g.addColorStop(0, bg); g.addColorStop(1, game.background2); cx.fillStyle = g; } else cx.fillStyle = bg;
+  cx.fillRect(0, 0, Wpx, Hpx);
+  const bgPic = pictureFor(game.background); if (bgPic){ const k = Math.max(Wpx / bgPic.width, Hpx / bgPic.height); cx.drawImage(bgPic, (Wpx - bgPic.width * k) / 2, (Hpx - bgPic.height * k) / 2, bgPic.width * k, bgPic.height * k); }
+  const vw = Math.max(4, Math.min(Number(game.viewWidth) || 16, mapW || 16)), vh = Math.max(3, Math.min(Number(game.viewHeight) || 10, mapH || 10));
+  const T = Math.max(8, Math.min(Wpx / vw, Hpx / vh));
+  const viewW = Wpx / T, viewH = Hpx / T;
+  const t = resolve(camTarget);
+  if (t){ cam.x = t.x + (t.size || 1) / 2 - viewW / 2; cam.y = t.y + (t.size || 1) / 2 - viewH / 2; }
+  cam.x = mapW <= viewW ? (mapW - viewW) / 2 : Math.max(0, Math.min(mapW - viewW, cam.x));
+  cam.y = mapH <= viewH ? mapH - viewH : Math.max(0, Math.min(mapH - viewH, cam.y));
+  let ox = -cam.x * T, oy = -cam.y * T;
+  if (shake > 0){ ox += (Math.random() - .5) * 12 * shake; oy += (Math.random() - .5) * 8 * shake; }
+  view = { T, ox, oy };
+  const c0 = Math.max(0, Math.floor(cam.x) - 1), c1 = Math.min(mapW - 1, Math.ceil(cam.x + viewW) + 1);
+  const r0 = Math.max(0, Math.floor(cam.y) - 1), r1 = Math.min(mapH - 1, Math.ceil(cam.y + viewH) + 1);
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++){ const ch = grid[r][c]; if (ch === ' ') continue; const d = tileDef(ch); if (d) drawTile(d, ox + c * T, oy + r * T, T, c, r); }
+  particles.forEach(p => { cx.globalAlpha = Math.max(0, p.life / p.max); cx.fillStyle = p.color; cx.fillRect(ox + p.x * T - 4, oy + p.y * T - 4, 8, 8); });
+  cx.globalAlpha = 1;
+  sprites.forEach(sp => {
+    if (sp.dead || !sp.visible) return;
+    const s = (Number(sp.size) || 1) * T, x = ox + sp.x * T, y = oy + sp.y * T;
+    if (x < -s * 2 || x > Wpx + s || y < -s * 2 || y > Hpx + s) return;
+    if (sp.controls && hurtT > 0 && Math.floor(hurtT * 20) % 2) return;
+    drawLook(sp.look, x, y, s, !!sp.flip);
+    if (sp.shieldT > 0){ cx.strokeStyle = 'rgba(127,212,255,.95)'; cx.lineWidth = 4; cx.beginPath(); cx.arc(x + s / 2, y + s / 2, s * .7, 0, 7); cx.stroke(); }
+    if (sp.bubble){
+      cx.font = `800 ${Math.max(13, Math.round(T * .38))}px "Baloo 2",sans-serif`; const tw = cx.measureText(sp.bubble.text).width + 18, bx = x + s / 2 - tw / 2, by = y - T * .7;
+      cx.fillStyle = '#fff'; rr(bx, by, tw, T * .55, 10); cx.fill(); cx.strokeStyle = '#13213a'; cx.lineWidth = 2; cx.stroke();
+      cx.fillStyle = '#13213a'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(sp.bubble.text, x + s / 2, by + T * .28);
+    }
+  });
+  if (slowUntil > perfNow){ cx.fillStyle = 'rgba(143,107,255,.12)'; cx.fillRect(0, 0, Wpx, Hpx); }
+  // score and lives
+  cx.font = '800 20px "Baloo 2",sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'left';
+  const hud = (txt, x) => { cx.lineWidth = 5; cx.strokeStyle = '#13213a'; cx.strokeText(txt, x, 22); cx.fillStyle = '#fff'; cx.fillText(txt, x, 22); return cx.measureText(txt).width; };
+  let hx = 12;
+  if (mode !== 'ready' && game.showScore !== false) hx += hud(`⭐ ${score}`, hx) + 18;
+  if (mode !== 'ready' && livesOn){ cx.font = `20px ${EMOJI_FONT}`; cx.fillText('❤️'.repeat(Math.min(lives, 10)), hx, 22); }
+  // messages
+  msgs.forEach((m, k) => { cx.globalAlpha = Math.min(1, m.t); cx.font = `800 ${Math.round(Math.min(24, Hpx * .06))}px "Baloo 2",sans-serif`; cx.textAlign = 'center'; cx.lineWidth = 5; cx.strokeStyle = '#13213a'; cx.strokeText(m.text, Wpx / 2, 56 + k * 30); cx.fillStyle = '#fff'; cx.fillText(m.text, Wpx / 2, 56 + k * 30); });
+  cx.globalAlpha = 1;
+  const big = Math.round(Math.min(56, Wpx / 12)), small = Math.round(Math.min(22, Wpx / 32));
+  const wrapText = (text, maxW) => { const words = String(text).split(' '), out = []; let line = ''; words.forEach(w => { const t2 = line ? line + ' ' + w : w; if (cx.measureText(t2).width > maxW && line){ out.push(line); line = w; } else line = t2; }); if (line) out.push(line); return out; };
+  if (banner && mode === 'playing'){
+    cx.font = `800 ${Math.round(big * .7)}px "Baloo 2",sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    const lines = wrapText(banner.text, Wpx * .85), lh = big * .85;
+    lines.forEach((ln, i) => { const yy = Hpx / 2 - (lines.length - 1) * lh / 2 + i * lh; cx.lineWidth = 7; cx.strokeStyle = '#13213a'; cx.strokeText(ln, Wpx / 2, yy); cx.fillStyle = '#fff'; cx.fillText(ln, Wpx / 2, yy); });
+  }
+  const overlay = (title, sub, sub2) => {
+    cx.fillStyle = 'rgba(19,33,58,.6)'; cx.fillRect(0, 0, Wpx, Hpx);
+    cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#fff';
+    cx.font = `800 ${big}px "Baloo 2",sans-serif`; cx.fillText(title, Wpx / 2, Hpx * .4);
+    cx.font = `700 ${small}px "Baloo 2",sans-serif`; if (sub) cx.fillText(sub, Wpx / 2, Hpx * .4 + big * .85); if (sub2) cx.fillText(sub2, Wpx / 2, Hpx * .4 + big * .85 + small * 1.5);
+  };
+  if (mode === 'ready') overlay(game.name, 'Tap here, or press Enter, to start', 'Move: arrow keys or W A S D · Jump: up or space');
+  else if (mode === 'paused') overlay('Paused', 'Tap or press P to keep playing');
+  else if ((mode === 'won' || mode === 'over') && overT <= 0) overlay(endText, `Score: ${score}`, 'Tap or press Enter to play again');
+}
+
+// ---------- Loop ----------
+let last = 0, acc = 0;
+const STEP = 1 / 60;
+function step(dt){
+  sceneTime += dt; totalTime += dt; hurtT = Math.max(0, hurtT - dt);
+  if (banner && banner.t){ banner.t -= dt; if (banner.t <= 0) banner = null; }
+  hooks.frame.forEach(fn => safe(() => fn()));
+  hooks.every.forEach(h => { h.t += dt; if (h.t >= h.sec){ h.t -= h.sec; safe(() => h.fn()); } });
+  sprites.forEach(sp => { if (!sp.dead) stepSprite(sp, dt); });
+  sprites.forEach(sp => { if (!sp.dead) tileEvents(sp); });
+  // sprite touches, once when they start touching
+  if (hooks.touch.length){
+    const now = new Set();
+    hooks.touch.forEach((h, hi) => {
+      const A = sprites.filter(s => !s.dead && s.name === h.a), B = sprites.filter(s => !s.dead && s.name === h.b);
+      A.forEach(a => B.forEach(b => {
+        if (a === b || !overlap(a, b)) return;
+        const k = hi + ':' + a.id + ':' + b.id; now.add(k);
+        if (!touchingPairs.has(k)) safe(() => h.fn(a, b));
+      }));
+    });
+    touchingPairs = now;
+  }
+  sprites = sprites.filter(sp => !sp.dead);
+  if (pendingScene && mode === 'playing') startScene(pendingScene);
+}
+function frame(t){
+  const dt = Math.min(.1, (t - last) / 1000 || 0); last = t; perfNow = t;
+  if (!$('play').hidden){
+    if (mode === 'playing'){
+      acc += slowUntil > t ? dt * .5 : dt;
+      let n = 0; while (acc >= STEP && n < 6){ step(STEP); acc -= STEP; n++; } if (n >= 6) acc = 0;
+    } else acc = 0;
+    if (mode === 'won' || mode === 'over') overT -= dt;
+    particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }); particles = particles.filter(p => p.life > 0);
+    msgs.forEach(m => m.t -= dt); msgs = msgs.filter(m => m.t > 0);
+    shake = Math.max(0, shake - dt);
+    draw();
+  }
+  requestAnimationFrame(frame);
+}
+window.__maker = { get mode(){ return mode; }, get scene(){ return curScene; }, get sprites(){ return sprites; }, get score(){ return score; }, get lives(){ return lives; }, get grid(){ return grid; }, keysDown, get game(){ return game; } };
+
+// ---------- Input: keyboard, touch buttons and taps ----------
+const KEYCODES = { 32: 'space', 13: 'enter', 27: 'escape', 37: 'left', 38: 'up', 39: 'right', 40: 'down' };
+function keyName(e){
+  let k = String(e.key || '');
+  if (/^UIKeyInput/.test(k)) k = k.replace('UIKeyInput', '').replace('Arrow', '');
+  if (!k || k === 'Unidentified') k = KEYCODES[e.keyCode] || (e.keyCode >= 48 && e.keyCode <= 90 ? String.fromCharCode(e.keyCode) : '');
+  return normKeyName(k);
+}
+let keyboardSeen = false;
+addEventListener('keydown', e => {
+  if ($('play').hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable || document.getElementById('timeGate')) return;
+  const k = keyName(e); if (!k) return;
+  if (!keyboardSeen){ keyboardSeen = true; if (document.body.classList.contains('pads') && typeof window.__setPads === 'function'){ window.__setPads(false, true); say('Keyboard found! Touch buttons hidden.'); } }
+  if (['space', 'up', 'down', 'left', 'right', 'enter'].includes(k)) e.preventDefault();
+  if (mode !== 'playing'){
+    if ((k === 'enter' || k === 'space') && !e.repeat) primaryAction();
+    else if ((k === 'p' || k === 'escape') && mode === 'paused') setPaused(false);
+    return;
+  }
+  if ((k === 'p' || k === 'escape') && !e.repeat){ setPaused(true); return; }
+  keysDown.add(k);
+  if (!e.repeat) hooks.key.forEach(h => { if (h.key === k || h.key === 'any') safe(() => h.fn(k)); });
+});
+addEventListener('keyup', e => { keysDown.delete(keyName(e)); });
+addEventListener('blur', () => keysDown.clear());
+document.querySelectorAll('.mpad button').forEach(b => {
+  const k = b.dataset.k;
+  const on = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch(_){} b.classList.add('held'); audio();
+    if (mode !== 'playing'){ primaryAction(); return; }
+    if (!keysDown.has(k)){ keysDown.add(k); hooks.key.forEach(h => { if (h.key === k || h.key === 'any') safe(() => h.fn(k)); }); } };
+  const off = () => { b.classList.remove('held'); keysDown.delete(k); };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (mode !== 'playing'){ primaryAction(); return; }
+  const r = cv.getBoundingClientRect(), wx = (e.clientX - r.left - view.ox) / view.T, wy = (e.clientY - r.top - view.oy) / view.T;
+  const hit = sprites.slice().reverse().find(sp => !sp.dead && sp.visible && wx >= sp.x && wx <= sp.x + (sp.size || 1) && wy >= sp.y && wy <= sp.y + (sp.size || 1));
+  hooks.tap.forEach(h => { if (hit && h.name === hit.name) safe(() => h.fn(hit)); else if (h.name === 'stage') safe(() => h.fn(null)); });
+});
+function setPaused(p){
+  if (p && mode === 'playing'){ mode = 'paused'; keysDown.clear(); stopMusic(); }
+  else if (!p && mode === 'paused'){ mode = 'playing'; last = performance.now(); if (game.music !== false && musicOn) restartMusic(); }
+  $('pauseBtn').textContent = mode === 'paused' ? 'Resume' : 'Pause';
+}
+$('pauseBtn').onclick = () => setPaused(mode !== 'paused');
+$('restart').onclick = () => { fullRestart(); };
+$('musicToggle').onclick = () => {
+  const on = $('musicToggle').getAttribute('aria-pressed') !== 'true';
+  $('musicToggle').setAttribute('aria-pressed', on); $('musicToggle').textContent = on ? 'Music: on' : 'Music: off';
+  musicOn = on && game.music !== false;
+  if (!musicOn) stopMusic(); else if (mode === 'playing') restartMusic();
+};
+function setBig(on){
+  document.body.classList.toggle('bigplay', on);
+  $('bigBtn').textContent = on ? 'Exit full screen' : 'Full screen'; $('bigBtn').setAttribute('aria-pressed', on);
+  if (on) scrollTo(0, 0);
+}
+$('bigBtn').onclick = () => setBig(!document.body.classList.contains('bigplay'));
+
+// ---------- Sound engine ----------
+let ac, master, noiseBuf;
+function audio(){
+  try {
+    if (!ac){
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = .6; master.connect(ac.destination);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return true;
+  } catch(e){ return false; }
+}
+function env(node, t, peak, dur){ const g = ac.createGain(); g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); node.connect(g); g.connect(master); }
+function osc(type, f, t, dur, peak, fEnd){ const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (fEnd) o.frequency.exponentialRampToValueAtTime(fEnd, t + dur); env(o, t, peak, dur); o.start(t); o.stop(t + dur + .03); }
+function noise(t, dur, peak, ftype, freq){ const s = ac.createBufferSource(); s.buffer = noiseBuf; const fl = ac.createBiquadFilter(); fl.type = ftype; fl.frequency.value = freq; s.connect(fl); env(fl, t, peak, dur); s.start(t); s.stop(t + dur + .03); }
+const SOUNDS = {
+  kick: t => osc('sine', 150, t, .35, 1, 40),
+  snare: t => { noise(t, .18, .5, 'highpass', 1200); osc('triangle', 190, t, .1, .3); },
+  hat: t => noise(t, .05, .3, 'highpass', 7000),
+  clap: t => [0, .012, .026].forEach(d => noise(t + d, .09, .45, 'bandpass', 1500)),
+  bass: (t, f) => osc('triangle', f || 130.8, t, .3, .6),
+  bell: (t, f) => { osc('triangle', f, t, .45, .3); osc('sine', f * 2, t, .25, .07); },
+  chip: (t, f) => osc('square', f, t, .18, .1),
+  soft: (t, f) => osc('sine', f, t, .55, .35),
+  pop: t => osc('sine', 420 + Math.random() * 160, t, .09, .3, 900),
+  fanfare: t => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => osc('square', f, t + i * .11, i === 5 ? .5 : .14, .09)),
+  jump: t => osc('square', 300, t, .12, .07, 620),
+  crash: t => { noise(t, .4, .6, 'lowpass', 900); osc('sawtooth', 220, t, .3, .12, 50); },
+  coin: t => { osc('square', 988, t, .08, .1); osc('square', 1319, t + .08, .3, .1); },
+  laser: t => osc('sawtooth', 1600, t, .22, .1, 180),
+  boing: t => osc('sine', 180, t, .35, .35, 620)
+};
+function sound(name, t, f){ const fn = SOUNDS[String(name).toLowerCase()]; if (fn && audio()) fn(t ?? ac.currentTime, f); }
+function sfx(name){ if (!name || name === 'none') return; if (String(name).toLowerCase() === 'fanfare' && typeof unlocked === 'function' && !unlocked('master')){ lockedNote('master'); name = 'coin'; } sound(name); }
+function prizeTune(){ if (!audio()) return; [523, 659, 784, 1047].forEach((f, i) => sound('bell', ac.currentTime + i * .1, f)); }
+
+// ---------- Soundtrack grid ----------
+const STEPS = 16;
+const ROWS = [
+  { n: 'A', k: 'mel', f: 880 }, { n: 'G', k: 'mel', f: 784 }, { n: 'E', k: 'mel', f: 659.3 },
+  { n: 'D', k: 'mel', f: 587.3 }, { n: 'C', k: 'mel', f: 523.3 },
+  { n: 'Bass', k: 'bass', f: 130.8 },
+  { n: 'Clap', k: 'clap' }, { n: 'Snare', k: 'snare' }, { n: 'Hat', k: 'hat' }, { n: 'Kick', k: 'kick' }
+];
+const emptyGrid = () => ROWS.map(() => Array(STEPS).fill(0));
+const STARTER = (() => {
+  const g = emptyGrid(), on = (row, steps) => steps.forEach(s => g[row][s] = 1);
+  on(9, [0, 4, 8, 12]); on(7, [4, 12]); on(8, [2, 6, 10, 14]); on(6, [12]);
+  on(5, [0, 3, 6, 8, 11, 14]); on(4, [0]); on(2, [3]); on(1, [6]); on(0, [8]); on(1, [10]); on(2, [12]); on(3, [14]);
+  return g;
+})();
+let music = readJSON('mgs-music', null);
+if (!music || !Array.isArray(music.grid) || music.grid.length !== ROWS.length) music = { tempo: 128, voice: 'chip', grid: STARTER.map(r => r.slice()) };
+const saveMusic = () => store.set('mgs-music', JSON.stringify(music));
+let musicOn = true;
+function playRow(i, t){
+  const r = ROWS[i];
+  if (r.k === 'mel') sound(music.voice, t, r.f); else if (r.k === 'bass') sound('bass', t, r.f); else sound(r.k, t);
+}
+function renderGrid(){
+  let h = '<div></div>' + Array.from({ length: STEPS }, (_, c) => `<div class="num" data-c="${c}">${c + 1}</div>`).join('');
+  ROWS.forEach((r, i) => {
+    if (i === 5 || i === 6) h += '<div class="gap"></div>';
+    const grp = r.k === 'mel' ? 'mel' : r.k === 'bass' ? 'bass' : 'drum';
+    h += `<div class="lab">${r.n}</div>` + music.grid[i].map((v, c) =>
+      `<button class="cell ${grp}${Math.floor(c / 4) % 2 ? ' alt' : ''}" data-r="${i}" data-c="${c}" aria-pressed="${!!v}" aria-label="${r.n}, beat ${c + 1}"></button>`).join('');
+  });
+  $('grid').innerHTML = h;
+}
+let playing = false, stepN = 0, nextT = 0, seqTimer, shown = -1;
+function markStep(s){
+  if (shown >= 0) document.querySelectorAll(`#grid [data-c="${shown}"]`).forEach(el => el.classList.remove('now'));
+  shown = s;
+  if (s >= 0) document.querySelectorAll(`#grid [data-c="${s}"]`).forEach(el => el.classList.add('now'));
+}
+function schedule(){
+  const dt = 60 / music.tempo / 4;
+  while (nextT < ac.currentTime + .12){
+    const s = stepN, kick = music.grid[9][s];
+    music.grid.forEach((row, i) => { if (row[s]) playRow(i, nextT); });
+    setTimeout(() => { if (playing){ markStep(s); if (kick) pulse = 1; } }, Math.max(0, (nextT - ac.currentTime) * 1000));
+    nextT += dt; stepN = (stepN + 1) % STEPS;
+  }
+}
+function syncMusicUI(){ $('mPlay').textContent = playing ? 'Stop' : 'Play'; }
+function startMusic(){ if (playing || !audio()) return; playing = true; stepN = 0; nextT = ac.currentTime + .05; seqTimer = setInterval(schedule, 25); syncMusicUI(); }
+function stopMusic(){ playing = false; clearInterval(seqTimer); markStep(-1); syncMusicUI(); }
+function restartMusic(){ stopMusic(); startMusic(); }
+$('mPlay').onclick = () => playing ? stopMusic() : startMusic();
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('.cell'); if (!b) return;
+  const r = +b.dataset.r, c = +b.dataset.c, on = music.grid[r][c] = music.grid[r][c] ? 0 : 1;
+  b.setAttribute('aria-pressed', !!on);
+  if (on && !playing && audio()) playRow(r, ac.currentTime);
+  saveMusic();
+});
+$('tempo').value = music.tempo; $('tempoOut').textContent = music.tempo;
+$('tempo').oninput = () => { music.tempo = +$('tempo').value; $('tempoOut').textContent = music.tempo; saveMusic(); };
+$('voice').value = music.voice;
+$('voice').onchange = () => { music.voice = $('voice').value; saveMusic(); if (audio()) sound(music.voice, ac.currentTime, 659.3); };
+function twice(btn, label, fn){
+  if (btn.dataset.sure){ delete btn.dataset.sure; btn.textContent = label; fn(); return; }
+  btn.dataset.sure = 1; btn.textContent = 'Tap again to be sure';
+  setTimeout(() => { delete btn.dataset.sure; btn.textContent = label; }, 3000);
+}
+$('mClear').onclick = () => twice($('mClear'), 'Clear', () => { music.grid = emptyGrid(); saveMusic(); renderGrid(); });
+$('mStarter').onclick = () => twice($('mStarter'), 'Starter beat', () => { music.grid = STARTER.map(r => r.slice()); saveMusic(); renderGrid(); });
+
+// ---------- Tabs and code buttons ----------
+function show(view){
+  ['play', 'build', 'level', 'music'].forEach(v => { $(v).hidden = v !== view; $('tab-' + v).setAttribute('aria-selected', v === view); });
+  if (view === 'level' && window.__openPainter) window.__openPainter();
+  if (view !== 'play' && mode === 'playing') setPaused(true);
+  if (view !== 'play') setBig(false);
+}
+['play', 'build', 'level', 'music'].forEach(v => $('tab-' + v).onclick = () => show(v));
+$('run').onclick = () => { if (runCode()) setTimeout(() => show('play'), 500); };
+$('example').onclick = () => twice($('example'), 'Start over with example', () => { $('code').value = EXAMPLE_CODE; runCode(); });
+$('code').addEventListener('input', () => store.set('mgs-code', $('code').value));
+$('code').addEventListener('keydown', e => {
+  if (e.key === 'Tab'){ e.preventDefault(); const t = e.target, s = t.selectionStart; t.setRangeText('  ', s, t.selectionEnd, 'end'); }
+});
+
+// ---------- Pictures and background eraser ----------
+function renderPics(){
+  const keys = Object.keys(images);
+  $('pics').innerHTML = keys.length ? keys.map(k => `
+    <div class="pic"><img src="${images[k]}" alt=""><span>Use it as <code>"${esc(k)}"</code></span>
+    <span class="row" style="margin:0"><button class="btn" data-edit="${esc(k)}">Edit</button><button class="btn" data-del="${esc(k)}">Delete</button></span></div>`).join('') : '<p class="empty">No pictures yet.</p>';
+}
+function picErr(t){ $('picErr').textContent = t; $('picErr').classList.toggle('show', !!t); }
+const ec = $('ecan'), ex = ec.getContext('2d', { willReadFrequently: true });
+let edit = null;
+function loadIntoEditor(src, name){
+  const img = new Image();
+  img.onload = () => {
+    const max = 300, k = Math.min(1, max / Math.max(img.width, img.height));
+    ec.width = Math.max(1, Math.round(img.width * k)); ec.height = Math.max(1, Math.round(img.height * k));
+    ex.clearRect(0, 0, ec.width, ec.height); ex.drawImage(img, 0, 0, ec.width, ec.height);
+    edit = { orig: ex.getImageData(0, 0, ec.width, ec.height), undo: [] };
+    $('editor').hidden = false; picErr('');
+    if (name) $('picName').value = name;
+  };
+  img.onerror = () => picErr("That file didn't open as a picture. Try a PNG or JPG.");
+  img.src = src;
+}
+function loadFile(file){
+  if (!file || !/^image\//.test(file.type)) return picErr("That isn't a picture.");
+  const reader = new FileReader(); reader.onload = () => loadIntoEditor(reader.result); reader.readAsDataURL(file);
+}
+$('file').onchange = () => loadFile($('file').files[0]);
+const PASTE_TEXT = '…or press and hold here, then tap Paste';
+$('pasteBox').addEventListener('paste', e => {
+  e.preventDefault();
+  const it = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (it) loadFile(it.getAsFile()); else picErr('No picture found to paste. Copy a picture first.');
+  $('pasteBox').textContent = PASTE_TEXT;
+});
+$('pasteBox').addEventListener('input', () => { $('pasteBox').textContent = PASTE_TEXT; });
+function eraseFrom(seeds){
+  const W = ec.width, H = ec.height, id = ex.getImageData(0, 0, W, H), d = id.data;
+  const tol = +$('tol').value, t2 = tol * tol, seen = new Uint8Array(W * H);
+  edit.undo.push(ex.getImageData(0, 0, W, H)); if (edit.undo.length > 15) edit.undo.shift();
+  let erased = 0;
+  for (const s of seeds){
+    if (seen[s] || d[s * 4 + 3] === 0) continue;
+    const r0 = d[s * 4], g0 = d[s * 4 + 1], b0 = d[s * 4 + 2], stack = [s];
+    seen[s] = 1;
+    while (stack.length){
+      const p = stack.pop(), i = p * 4;
+      if (d[i + 3] !== 0){
+        const dr = d[i] - r0, dg = d[i + 1] - g0, db = d[i + 2] - b0;
+        if (dr * dr + dg * dg + db * db > t2) continue;
+        d[i + 3] = 0; erased++;
+      }
+      const x = p % W, y = (p - x) / W;
+      if (x > 0 && !seen[p - 1]){ seen[p - 1] = 1; stack.push(p - 1); }
+      if (x < W - 1 && !seen[p + 1]){ seen[p + 1] = 1; stack.push(p + 1); }
+      if (y > 0 && !seen[p - W]){ seen[p - W] = 1; stack.push(p - W); }
+      if (y < H - 1 && !seen[p + W]){ seen[p + W] = 1; stack.push(p + W); }
+    }
+  }
+  for (let p = 0; p < W * H; p++){
+    if (d[p * 4 + 3] !== 255) continue;
+    const x = p % W;
+    if ((x > 0 && d[(p - 1) * 4 + 3] === 0) || (x < W - 1 && d[(p + 1) * 4 + 3] === 0) ||
+        (p >= W && d[(p - W) * 4 + 3] === 0) || (p < W * (H - 1) && d[(p + W) * 4 + 3] === 0)) d[p * 4 + 3] = 170;
+  }
+  ex.putImageData(id, 0, 0);
+  if (!erased){ edit.undo.pop(); picErr('Nothing erased there. Try a stronger eraser.'); }
+  else if (erased > W * H * .92) picErr('That erased almost everything! Tap Undo and use a weaker eraser.');
+  else picErr('');
+}
+$('autoBg').onclick = () => {
+  if (!edit) return;
+  const W = ec.width, H = ec.height, seeds = [];
+  for (let x = 0; x < W; x++) seeds.push(x, (H - 1) * W + x);
+  for (let y = 0; y < H; y++) seeds.push(y * W, y * W + W - 1);
+  eraseFrom(seeds);
+};
+ec.addEventListener('click', e => {
+  if (!edit) return;
+  const r = ec.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left - ec.clientLeft) / ec.clientWidth * ec.width);
+  const y = Math.floor((e.clientY - r.top - ec.clientTop) / ec.clientHeight * ec.height);
+  if (x < 0 || y < 0 || x >= ec.width || y >= ec.height) return;
+  eraseFrom([y * ec.width + x]);
+});
+$('undoBg').onclick = () => { if (edit && edit.undo.length) ex.putImageData(edit.undo.pop(), 0, 0); picErr(''); };
+$('resetBg').onclick = () => { if (edit){ edit.undo.push(ex.getImageData(0, 0, ec.width, ec.height)); ex.putImageData(edit.orig, 0, 0); } };
+function trimmed(){
+  const W = ec.width, H = ec.height, d = ex.getImageData(0, 0, W, H).data;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 20){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return ec.toDataURL('image/png');
+  const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1;
+  c.getContext('2d').drawImage(ec, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
+  return c.toDataURL('image/png');
+}
+$('addPic').onclick = () => {
+  const name = $('picName').value.trim().toLowerCase();
+  if (!edit) return picErr('Choose a picture first.');
+  if (!name) return picErr('Give your picture a name.');
+  if (!/^[a-z0-9 _-]{2,20}$/.test(name)) return picErr('Use 2 to 20 letters, numbers and spaces.');
+  const updating = !!images[name];
+  images[name] = trimmed();
+  if (!store.set('mgs-images', JSON.stringify(images))) picErr('Picture added, but it will disappear on reload. The storage is full — delete an old picture.'); else picErr('');
+  $('file').value = ''; $('picName').value = ''; $('editor').hidden = true; edit = null;
+  renderPics();
+  $('ok').textContent = updating ? `Updated "${name}".` : `Added "${name}". Try: makeSprite("hero", "${name}", 2, 2);`;
+};
+$('pics').addEventListener('click', e => {
+  const ed = e.target.dataset && e.target.dataset.edit;
+  if (ed){ loadIntoEditor(images[ed], ed); $('editor').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const k = e.target.dataset && e.target.dataset.del; if (!k) return;
+  delete images[k]; store.set('mgs-images', JSON.stringify(images)); renderPics();
+});
+
+// ---------- Save and open game files ----------
+function saveMsg(ok, err){ $('saveOk').textContent = ok || ''; $('saveErr').textContent = err || ''; $('saveErr').classList.toggle('show', !!err); }
+$('saveGame').onclick = () => {
+  store.set('mgs-code', $('code').value);
+  const data = { app: 'maker-game-studio', version: 1, savedAt: new Date().toISOString(), code: $('code').value, images, music, best, blocks: savedBlocks(), mode: BK.mode };
+  const slug = (String(game.name || 'my-game').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-game');
+  const file = slug + '.json';
+  if (window.self !== window.top){ saveMsg('', "Downloads don't work in this preview. Open the game from your class link to download."); return; }
+  try {
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/octet-stream' });
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    saveMsg(`Saved "${file}". On an iPad, look in the Files app under Downloads.`);
+  } catch(e){ saveMsg('', "The download didn't work. Try again."); }
+};
+let pendingGame = null;
+$('openGame').onchange = () => {
+  const f = $('openGame').files[0]; if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let d; try { d = JSON.parse(reader.result); } catch(e){ d = null; }
+    $('openGame').value = '';
+    if (!d || d.app !== 'maker-game-studio' || typeof d.code !== 'string'){
+      saveMsg('', d && /game-studio/.test(d.app || '') ? "That file is from a different game studio. Open it there instead." : "That isn't a Blank Slate Studio file. Pick a file you downloaded with \"Download my game\".");
+      return;
+    }
+    pendingGame = d; saveMsg(`Open "${f.name}"? It will replace the game you have now.`); $('confirmOpen').hidden = false;
+  };
+  reader.readAsText(f);
+};
+$('noOpen').onclick = () => { pendingGame = null; $('confirmOpen').hidden = true; saveMsg(); };
+$('yesOpen').onclick = () => {
+  const d = pendingGame; if (!d) return; pendingGame = null; $('confirmOpen').hidden = true;
+  $('code').value = d.code;
+  if (d.blocks){ store.set(KEYP + 'blocks', JSON.stringify(d.blocks)); if (BK.ws){ BK.ws.clear(); try { Blockly.serialization.workspaces.load(d.blocks, BK.ws); } catch(e){} } }
+  if (d.mode === 'blocks' || d.mode === 'code') setMode(d.mode);
+  if (BK.mode === 'blocks') ensureBlockly().then(ok => { if (ok) runCode(); });
+  if (d.images && typeof d.images === 'object') images = Object.assign({}, d.images);
+  if (d.music && Array.isArray(d.music.grid) && d.music.grid.length === ROWS.length){ stopMusic(); music = d.music; }
+  if (d.best && typeof d.best === 'object') best = Object.assign({}, best, d.best);
+  if (!store.set('mgs-images', JSON.stringify(images))) saveMsg('', 'Opened, but the pictures are too big to keep after a reload.');
+  saveMusic(); store.set('mgs-best', JSON.stringify(best));
+  $('tempo').value = music.tempo; $('tempoOut').textContent = music.tempo; $('voice').value = music.voice;
+  renderPics(); renderGrid();
+  if (runCode()) saveMsg('Game opened!');
+};
+
+// ---------- Start ----------
+{
+  const coarse = matchMedia('(pointer: coarse)').matches, saved = store.get(KEYP0 + 'pads');
+  const setPads = on => { document.body.classList.toggle('pads', on); $('padsBtn').setAttribute('aria-pressed', on); $('padsBtn').textContent = on ? 'Touch buttons: on' : 'Touch buttons: off'; store.set(KEYP0 + 'pads', on ? '1' : '0'); };
+  setPads(saved ? saved === '1' : coarse);
+  window.__setPads = (on, auto) => { if (auto){ document.body.classList.toggle('pads', on); $('padsBtn').setAttribute('aria-pressed', on); $('padsBtn').textContent = on ? 'Touch buttons: on' : 'Touch buttons: off'; } else setPads(on); };
+  $('padsBtn').onclick = () => setPads(!document.body.classList.contains('pads'));
+}
+renderGrid(); renderPics();
+
+// ---------- Blocks mode (Blockly) ----------
+// Blocks turn into the exact same commands as typed code, then run through runCode().
+const KEYP = 'mgs-';
+const BK = { mode: store.get(KEYP + 'mode') || 'blocks', ws: null, loading: null, defined: false };
+const q = s => JSON.stringify(String(s ?? ''));
+const ORD = () => (window.javascript && window.javascript.Order) || { ATOMIC: 0, FUNCTION_CALL: 2, ADDITION: 6.2, NONE: 99 };
+const GEN = () => Blockly.JavaScript;
+const COLORS = [['🟥 red', '#ff3b30'], ['🟧 orange', '#ff9500'], ['🟨 gold', '#ffd23f'], ['🟩 green', '#34c759'], ['🌊 teal', '#2ec4b6'],
+  ['🩵 sky blue', '#5ec8ff'], ['🟦 blue', '#2f6bff'], ['🟪 purple', '#8f6bff'], ['🩷 pink', '#ff4f8b'], ['🟫 brown', '#8b5a2b'],
+  ['⬜ white', '#ffffff'], ['⬛ black', '#13213a'], ['🍑 peach', '#ffe9c7'], ['🌙 night', '#1b1440']];
+const SOUNDS_LIST = [['pop', 'pop'], ['🎺 fanfare (reward)', 'fanfare'], ['coin', 'coin'], ['laser', 'laser'], ['boing', 'boing'], ['kick drum', 'kick'], ['snare', 'snare'], ['clap', 'clap'], ['hi-hat', 'hat']];
+
+function loadScript(src){
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { s.remove(); rej(); }; document.head.appendChild(s); });
+}
+function ensureBlockly(){
+  if (BK.defined) return Promise.resolve(true);
+  if (!BK.loading){
+    BK.loading = (window.Blockly && window.Blockly.JavaScript ? Promise.resolve() :
+      loadScript('vendor/blockly-13.4.0.min.js').catch(() => loadScript('https://cdn.jsdelivr.net/npm/blockly@13.4.0/blockly.min.js')))
+      .then(() => { defineAllBlocks(); BK.defined = true; return true; })
+      .catch(() => false);
+  }
+  return BK.loading;
+}
+function def(type, json, gen, after){
+  Blockly.Blocks[type] = { init(){ this.jsonInit(json); if (after) after(this); } };
+  GEN().forBlock[type] = gen;
+}
+function defineAllBlocks(){
+  def('x_color', { message0: '%1', args0: [{ type: 'field_dropdown', name: 'C', options: COLORS }], output: 'String', colour: 0, tooltip: 'A color' },
+    b => [q(b.getFieldValue('C')), ORD().ATOMIC]);
+  def('x_say', { message0: 'say %1', args0: [{ type: 'input_value', name: 'V' }], previousStatement: null, nextStatement: null, colour: 330, tooltip: 'Show a message' },
+    b => `say(${GEN().valueToCode(b, 'V', ORD().NONE) || '""'});\n`);
+  def('x_sound', { message0: 'play sound %1', args0: [{ type: 'field_dropdown', name: 'S', options: SOUNDS_LIST }], previousStatement: null, nextStatement: null, colour: 330 },
+    b => `playSound(${q(b.getFieldValue('S'))});\n`);
+  def('x_chance', { message0: '%1 out of 100 chance', args0: [{ type: 'field_number', name: 'N', value: 10, min: 0, max: 100 }], output: 'Boolean', colour: 260, tooltip: 'True some of the time' },
+    b => [`randomChance(${Number(b.getFieldValue('N'))})`, ORD().FUNCTION_CALL]);
+  def('x_random', { message0: 'random number %1 to %2', args0: [{ type: 'field_number', name: 'A', value: 1 }, { type: 'field_number', name: 'B', value: 6 }], output: 'Number', colour: 260 },
+    b => [`randomNumber(${Number(b.getFieldValue('A'))}, ${Number(b.getFieldValue('B'))})`, ORD().FUNCTION_CALL]);
+  defineGameBlocks();
+}
+const SH = { text: t => ({ shadow: { type: 'text', fields: { TEXT: t } } }), num: n => ({ shadow: { type: 'math_number', fields: { NUM: n } } }), color: c => ({ shadow: { type: 'x_color', fields: { C: c } } }) };
+function chain(list){ for (let i = list.length - 2; i >= 0; i--) list[i].next = { block: list[i + 1] }; return list[0]; }
+
+function savedBlocks(){
+  if (BK.ws) return Blockly.serialization.workspaces.save(BK.ws);
+  return readJSON(KEYP + 'blocks', null) || STARTER_BLOCKS();
+}
+function blocksToCode(){
+  if (!BK.defined) return store.get(KEYP + 'gen') || EXAMPLE_FALLBACK;
+  let code;
+  if (BK.ws) code = GEN().workspaceToCode(BK.ws);
+  else {
+    const ws = new Blockly.Workspace();
+    try { Blockly.serialization.workspaces.load(savedBlocks(), ws); code = GEN().workspaceToCode(ws); }
+    catch(e){ console.warn('Blocks could not load:', e); code = store.get(KEYP + 'gen') || EXAMPLE_FALLBACK; }
+    finally { ws.dispose(); }
+  }
+  store.set(KEYP + 'gen', code);
+  return code;
+}
+function showBlocksUI(){
+  if (!BK.defined || $('blocksArea').hidden) return;
+  if (BK.ws){ Blockly.svgResize(BK.ws); return; }
+  const theme = Blockly.Theme.defineTheme('studio-' + KEYP, { base: Blockly.Themes.Classic, fontStyle: BLOCK_FONT,
+    componentStyles: { workspaceBackgroundColour: '#f6f9ff', toolboxBackgroundColour: '#13213a', toolboxForegroundColour: '#ffffff', flyoutBackgroundColour: '#e8eefb', flyoutOpacity: 1, scrollbarColour: '#9aa7c7' } });
+  const fromStarter = !readJSON(KEYP + 'blocks', null);
+  const initial = savedBlocks();
+  BK.ws = Blockly.inject('blocklyDiv', { toolbox: TOOLBOX, trashcan: true, sounds: false, media: 'vendor/media/', renderer: 'zelos', theme,
+    zoom: { controls: true, wheel: false, pinch: true, startScale: .9, maxScale: 1.6, minScale: .35 }, move: { scrollbars: true, drag: true, wheel: true } });
+  // Zoom and trash icons come from one small image; build it in so they never go missing
+  const SPRITES = 'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB2ZXJzaW9uPSIxLjEiIHdpZHRoPSI5NnB4IiBoZWlnaHQ9IjEyNHB4Ij4KICA8c3R5bGUgdHlwZT0idGV4dC9jc3MiPgojYmFja2dyb3VuZCB7CiAgZmlsbDogbm9uZTsKfQouYXJyb3dzIHsKICBmaWxsOiAjMDAwOwogIHN0cm9rZTogbm9uZTsKfQouc2VsZWN0ZWQ+LmFycm93cyB7CiAgZmlsbDogI2ZmZjsKfQouY2hlY2ttYXJrIHsKICBmaWxsOiAjMDAwOwogIGZvbnQtZmFtaWx5OiBzYW5zLXNlcmlmOwogIGZvbnQtc2l6ZTogMTBwdDsKICB0ZXh0LWFuY2hvcjogbWlkZGxlOwp9Ci50cmFzaCB7CiAgZmlsbDogIzg4ODsKfQouem9vbSB7CiAgZmlsbDogbm9uZTsKICBzdHJva2U6ICM4ODg7CiAgc3Ryb2tlLXdpZHRoOiAyOwogIHN0cm9rZS1saW5lY2FwOiByb3VuZDsKfQouem9vbT4uY2VudGVyIHsKICBmaWxsOiAjODg4OwogIHN0cm9rZS13aWR0aDogMDsKfQogIDwvc3R5bGU+CiAgPHJlY3QgaWQ9ImJhY2tncm91bmQiIHdpZHRoPSI5NiIgaGVpZ2h0PSIxMjQiIHg9IjAiIHk9IjAiIC8+CgogIDxnPgogICAgPHBhdGggY2xhc3M9ImFycm93cyIgZD0iTSAxMywxLjUgMTMsMTQuNSAxLjc0LDggeiIgLz4KICAgIDxwYXRoIGNsYXNzPSJhcnJvd3MiIGQ9Ik0gMTcuNSwzIDMwLjUsMyAyNCwxNC4yNiB6IiAvPgogICAgPHBhdGggY2xhc3M9ImFycm93cyIgZD0iTSAzNSwxLjUgMzUsMTQuNSA0Ni4yNiw4IHoiIC8+CiAgPC9nPgogIDxnIGNsYXNzPSJzZWxlY3RlZCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCwgMTYpIj4KICAgIDxwYXRoIGNsYXNzPSJhcnJvd3MiIGQ9Ik0gMTMsMS41IDEzLDE0LjUgMS43NCw4IHoiIC8+CiAgICA8cGF0aCBjbGFzcz0iYXJyb3dzIiBkPSJNIDE3LjUsMyAzMC41LDMgMjQsMTQuMjYgeiIgLz4KICAgIDxwYXRoIGNsYXNzPSJhcnJvd3MiIGQ9Ik0gMzUsMS41IDM1LDE0LjUgNDYuMjYsOCB6IiAvPgogIDwvZz4KCiAgPHRleHQgY2xhc3M9ImNoZWNrbWFyayIgeD0iNTUuNSIgeT0iMjgiPiYjMTAwMDM7PC90ZXh0PgoKICA8ZyBjbGFzcz0idHJhc2giPgogICAgPHBhdGggZD0iTSAyLDQxIHYgNiBoIDQyIHYgLTYgaCAtMTAuNSBsIC0zLC0zIGggLTE1IGwgLTMsMyB6IiAvPgogICAgPHJlY3Qgd2lkdGg9IjM2IiBoZWlnaHQ9IjIwIiB4PSI1IiB5PSI1MCIgLz4KICAgIDxyZWN0IHdpZHRoPSIzNiIgaGVpZ2h0PSI0MiIgeD0iNSIgeT0iNTAiIHJ4PSI0IiByeT0iNCIgLz4KICA8L2c+CgogIDxnIGNsYXNzPSJ6b29tIj4KICAgIDxjaXJjbGUgcj0iMTEuNSIgY3g9IjE2IiBjeT0iMTA4IiAvPgogICAgPGNpcmNsZSByPSI0LjMiIGN4PSIxNiIgY3k9IjEwOCIgY2xhc3M9ImNlbnRlciIgLz4KICAgIDxwYXRoIGQ9Im0gMjgsMTA4IGgzIiAvPgogICAgPHBhdGggZD0ibSAxLDEwOCBoMyIgLz4KICAgIDxwYXRoIGQ9Im0gMTYsMTIwIHYzIiAvPgogICAgPHBhdGggZD0ibSAxNiw5MyB2MyIgLz4KICA8L2c+CgogIDxnIGNsYXNzPSJ6b29tIj4KICAgIDxjaXJjbGUgcj0iMTUiIGN4PSI0OCIgY3k9IjEwOCIgLz4KICAgIDxwYXRoIGQ9Im0gNDgsMTAxLjYgdjEyLjgiIC8+CiAgICA8cGF0aCBkPSJtIDQxLjYsMTA4IGgxMi44IiAvPgogIDwvZz4KCiAgPGcgY2xhc3M9Inpvb20iPgogICAgPGNpcmNsZSByPSIxNSIgY3g9IjgwIiBjeT0iMTA4IiAvPgogICAgPHBhdGggZD0ibSA3My42LDEwOCBoMTIuOCIgLz4KICA8L2c+Cjwvc3ZnPgo=';
+  const fixIcons = () => document.querySelectorAll('#blocklyDiv image').forEach(im => {
+    const h = im.getAttribute('href') || im.getAttribute('xlink:href') || '';
+    if (/sprites\.svg$/.test(h)){ im.setAttribute('href', SPRITES); im.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', SPRITES); }
+  });
+  fixIcons(); setTimeout(fixIcons, 0);
+  try { Blockly.serialization.workspaces.load(initial, BK.ws); }
+  catch(e){ Blockly.serialization.workspaces.load(STARTER_BLOCKS(), BK.ws); }
+  
+  BK.ws.clearUndo();
+  BK.ws.addChangeListener(e => {
+    if (e.isUiEvent) return;
+    store.set(KEYP + 'blocks', JSON.stringify(Blockly.serialization.workspaces.save(BK.ws)));
+    if (!$('genCode').hidden) $('genCode').textContent = blocksToCode();
+  });
+}
+function setMode(m){
+  BK.mode = m; store.set(KEYP + 'mode', m);
+  $('modeBlocks').setAttribute('aria-pressed', m === 'blocks'); $('modeCode').setAttribute('aria-pressed', m === 'code');
+  $('codeArea').hidden = m !== 'code'; $('blocksArea').hidden = m !== 'blocks';
+  if ($('pickCard')) $('pickCard').hidden = m !== 'code';
+  if (m === 'blocks'){
+    $('blockMsg').textContent = BK.defined ? '' : 'Loading blocks…';
+    ensureBlockly().then(ok => {
+      if (!ok){ $('blockMsg').textContent = "Blocks couldn't load on this network. Use Code mode for now."; return; }
+      $('blockMsg').textContent = '';
+      showBlocksUI();
+    });
+  }
+}
+$('modeBlocks').onclick = () => setMode('blocks');
+$('modeCode').onclick = () => setMode('code');
+$('tab-build').addEventListener('click', () => setTimeout(showBlocksUI, 0));
+addEventListener('resize', () => { if (BK.ws && !$('blocksArea').hidden) Blockly.svgResize(BK.ws); });
+$('showGen').onclick = () => {
+  const pre = $('genCode'); pre.hidden = !pre.hidden;
+  $('showGen').textContent = pre.hidden ? 'Show my code' : 'Hide my code';
+  if (!pre.hidden) pre.textContent = blocksToCode();
+};
+$('toCode').onclick = () => twice($('toCode'), 'Turn my blocks into code', () => {
+  $('code').value = blocksToCode(); store.set(KEYP + 'code', $('code').value);
+  setMode('code'); runCode();
+  $('ok').textContent = 'Your blocks are now code! You can switch back to Blocks anytime; your blocks are saved.';
+});
+$('example').onclick = () => twice($('example'), 'Start over with example', () => {
+  if (BK.mode === 'blocks'){
+    store.set(KEYP + 'blocks', JSON.stringify(STARTER_BLOCKS()));
+    if (BK.ws){ BK.ws.clear(); Blockly.serialization.workspaces.load(STARTER_BLOCKS(), BK.ws);  BK.ws.scrollCenter(); }
+  } else $('code').value = EXAMPLE_FALLBACK;
+  runCode();
+});
+function currentSource(){
+  if (BK.mode === 'blocks') return blocksToCode();
+  const raw = $('code').value, src = raw.replace(/[“”„″]/g, '"').replace(/[‘’‚′]/g, "'");
+  if (src !== raw) $('code').value = src;
+  store.set(KEYP + 'code', src);
+  return src;
+}
+
+const EXAMPLE_FALLBACK = EXAMPLE_CODE;
+const BLOCK_FONT = { family: 'ui-monospace, Menlo, "SF Mono", Consolas, monospace', weight: '700', size: 12 };
+const MAP_ROWS = EXAMPLE_MAP_TEXT.split('\n');
+const TILE_TYPES = TYPES.map(t => [t === 'portal' ? 'portal (reward)' : t, t]);
+const KEY_OPTS = [['space', 'space'], ['up arrow', 'up'], ['down arrow', 'down'], ['left arrow', 'left'], ['right arrow', 'right'], ['w', 'w'], ['a', 'a'], ['s', 's'], ['d', 'd'],
+  ['e', 'e'], ['f', 'f'], ['j', 'j'], ['k', 'k'], ['x', 'x'], ['z', 'z'], ['enter', 'enter'], ['any key', 'any']];
+const PROPS = [['x', 'x'], ['y', 'y'], ['x speed', 'vx'], ['y speed', 'vy'], ['walk speed', 'speed'], ['jump power', 'jumpPower'], ['size', 'size']];
+function defineGameBlocks(){
+  const S = { previousStatement: null, nextStatement: null };
+  const V = (b, n, d) => GEN().valueToCode(b, n, ORD().NONE) || d;
+  const SP = (b, n) => V(b, n || 'S', 'getSprite("hero")');
+  const st = (type, msg, args, colour, gen, tip) => def(type, Object.assign({ message0: msg, args0: args, colour, tooltip: tip || '' }, S), gen);
+  const val = (type, msg, args, out, colour, gen, tip) => def(type, { message0: msg, args0: args, output: out, colour, tooltip: tip || '' }, gen);
+  const num = n => ({ type: 'input_value', name: n, check: 'Number' });
+  const any = n => ({ type: 'input_value', name: n });
+  const spr = n => ({ type: 'input_value', name: n || 'S', check: 'Sprite' });
+  const txt = (n, t) => ({ type: 'field_input', name: n, text: t });
+  const dd = (n, o) => ({ type: 'field_dropdown', name: n, options: o });
+  const ev = (type, msg, args, fn, params, tip) => def(type, { message0: msg + ' %' + (args.length + 1) + ' %' + (args.length + 2), args0: args.concat([{ type: 'input_dummy' }, { type: 'input_statement', name: 'DO' }]), colour: 45, tooltip: tip || '' },
+    b => `${fn(b)}function(${params}) {\n${GEN().statementToCode(b, 'DO')}});\n`);
+  // safety: a forever-loop in blocks stops with a message instead of freezing the iPad
+  GEN().INFINITE_LOOP_TRAP = 'if (--window.__loops < 0) throw new Error("A loop ran forever. Check your repeat and while blocks.");\n';
+  GEN().addReservedWords(Object.keys(api).join(',') + ',game,me,other');
+
+  // Game
+  st('m_name', 'game name %1', [txt('V', 'My Game')], 210, b => `game.name = ${q(b.getFieldValue('V'))};\n`);
+  st('m_bg', 'background color %1', [any('V')], 210, b => `game.background = ${V(b, 'V', '"#5ec8ff"')};\n`, 'A color, or the name of a picture you uploaded');
+  st('m_bg2', 'background fades to %1', [any('V')], 210, b => `game.background2 = ${V(b, 'V', '"#ffffff"')};\n`);
+  st('m_colors', 'color of %1 is %2', [dd('P', [['ground', 'groundColor'], ['blocks', 'blockColor']]), any('V')], 210, b => `game.${b.getFieldValue('P')} = ${V(b, 'V', '"#3b2e7a"')};\n`);
+  st('m_gravity', 'gravity %1', [{ type: 'field_number', name: 'V', value: 30, min: 0, max: 200 }], 210, b => `game.gravity = ${Number(b.getFieldValue('V'))};\n`, 'How fast platform sprites fall');
+  st('m_view', 'screen shows %1 squares across', [{ type: 'field_number', name: 'V', value: 16, min: 4, max: 60 }], 210, b => `game.viewWidth = ${Number(b.getFieldValue('V'))};\n`);
+  st('m_music', 'play music %1', [{ type: 'field_checkbox', name: 'V', checked: true }], 210, b => `game.music = ${b.getFieldValue('V') === 'TRUE'};\n`);
+  // Scenes and map
+  st('m_scene', 'scene %1 map %2 %3', [txt('N', 'level 1'), { type: 'input_dummy' }, { type: 'input_statement', name: 'ROWS', check: 'Row' }], 120, b => {
+    const rows = []; let r = b.getInputTargetBlock('ROWS');
+    while (r){ rows.push(String(r.getFieldValue('ROW') || '').replace(/[`\\$]/g, '')); r = r.getNextBlock(); }
+    return rows.length ? `scene(${q(b.getFieldValue('N'))}, \`\n${rows.join('\n')}\n\`);\n` : `scene(${q(b.getFieldValue('N'))});\n`;
+  }, 'A scene is a screen or level. Tap the Map tab to paint its map.');
+  def('m_row', { message0: 'row %1', args0: [txt('ROW', '          ')], previousStatement: 'Row', nextStatement: 'Row', colour: 120 }, () => '', blk => { const f = blk.getField('ROW'); if (f) f.maxDisplayLength = 400; });
+  st('m_goto_scene', 'go to scene %1', [txt('N', 'level 1')], 120, b => `goToScene(${q(b.getFieldValue('N'))});\n`);
+  st('m_next_scene', 'go to the next scene', [], 120, () => 'nextScene();\n');
+  st('m_restart_scene', 'restart this scene', [], 120, () => 'restartScene();\n');
+  st('m_restart_game', 'restart the whole game', [], 120, () => 'restartGame();\n');
+  val('m_scene_name', 'scene name', [], 'String', 120, () => ['getScene()', ORD().FUNCTION_CALL]);
+  st('m_tile', 'new tile %1 looks like %2 is %3', [txt('L', 'T'), txt('LOOK', '🌳'), dd('T', TILE_TYPES)], 20, b => `addTile(${q(String(b.getFieldValue('L')).slice(0, 1) || 'T')}, ${q(b.getFieldValue('LOOK'))}, ${q(b.getFieldValue('T'))});\n`, 'Make your own map letter');
+  st('m_set_tile', 'set tile at x %1 y %2 to %3', [num('X'), num('Y'), txt('L', ' ')], 20, b => `setTile(${V(b, 'X', 0)}, ${V(b, 'Y', 0)}, ${q(b.getFieldValue('L'))});\n`);
+  val('m_get_tile', 'tile at x %1 y %2', [num('X'), num('Y')], 'String', 20, b => [`getTile(${V(b, 'X', 0)}, ${V(b, 'Y', 0)})`, ORD().FUNCTION_CALL]);
+  val('m_tile_xy', '%1 of tile %2', [dd('P', [['x', 'tileX'], ['y', 'tileY']]), txt('L', '@')], 'Number', 20, b => [`${b.getFieldValue('P')}(${q(b.getFieldValue('L'))})`, ORD().FUNCTION_CALL]);
+  // Sprites
+  const xy = { type: 'input_value', name: 'X', check: 'Number' }, yy = { type: 'input_value', name: 'Y', check: 'Number' };
+  st('m_make', 'make sprite %1 looking like %2 at x %3 y %4', [txt('N', 'hero'), txt('L', '🙂'), xy, yy], 290, b => `makeSprite(${q(b.getFieldValue('N'))}, ${q(b.getFieldValue('L'))}, ${V(b, 'X', 1)}, ${V(b, 'Y', 1)});\n`, 'Looks can be an emoji, a picture name, or a color');
+  def('m_from_tiles', Object.assign({ message0: 'turn every %1 tile into sprite %2 looking like %3 %4 then each one does %5', args0: [txt('L', 'E'), txt('N', 'enemy'), txt('LOOK', '👾'), { type: 'input_dummy' }, { type: 'input_statement', name: 'DO' }], colour: 290, tooltip: '"this sprite" is each new sprite' }, S),
+    b => `spritesFromTiles(${q(b.getFieldValue('L'))}, ${q(b.getFieldValue('N'))}, ${q(b.getFieldValue('LOOK'))}, function(me) {\n${GEN().statementToCode(b, 'DO')}});\n`);
+  st('m_clone_at', 'clone %1 at x %2 y %3', [spr(), xy, yy], 290, b => `cloneAt(${SP(b)}, ${V(b, 'X', 1)}, ${V(b, 'Y', 1)});\n`, 'Copies are sprites with the same name');
+  st('m_control', 'control %1 like a %2 game with %3', [spr(), dd('ST', [['platformer', 'platformer'], ['top-down', 'topdown']]), dd('K', [['arrows or WASD', 'both'], ['arrow keys', 'arrows'], ['W A S D', 'wasd']])], 290,
+    b => `control(${SP(b)}, ${q(b.getFieldValue('ST'))}, ${q(b.getFieldValue('K'))});\n`);
+  st('m_follow', 'camera follows %1', [spr()], 290, b => `follow(${SP(b)});\n`);
+  val('m_named', 'sprite named %1', [txt('N', 'hero')], 'Sprite', 290, b => [`getSprite(${q(b.getFieldValue('N'))})`, ORD().FUNCTION_CALL]);
+  val('m_me', 'this sprite', [], 'Sprite', 290, () => ['me', ORD().ATOMIC], 'Works inside events that give "this sprite"');
+  val('m_other', 'other sprite', [], 'Sprite', 290, () => ['other', ORD().ATOMIC], 'Works inside "when ... touches ..."');
+  val('m_all', 'all %1 sprites', [txt('N', 'enemy')], 'Array', 290, b => [`getSprites(${q(b.getFieldValue('N'))})`, ORD().FUNCTION_CALL], 'A list, for "for each item in list"');
+  val('m_count', 'number of %1 sprites', [txt('N', 'enemy')], 'Number', 290, b => [`countSprites(${q(b.getFieldValue('N'))})`, ORD().FUNCTION_CALL]);
+  // Motion
+  st('m_move', 'move %1 by x %2 y %3', [spr(), num('X'), num('Y')], 230, b => `${SP(b)}.move(${V(b, 'X', 0)}, ${V(b, 'Y', 0)});\n`, 'Walls stop it (unless it moves like a ghost)');
+  st('m_goto', 'put %1 at x %2 y %3', [spr(), xy, yy], 230, b => `${SP(b)}.goTo(${V(b, 'X', 0)}, ${V(b, 'Y', 0)});\n`);
+  st('m_toward', 'move %1 toward %2 at speed %3', [spr(), spr('T'), num('V')], 230, b => `${SP(b)}.moveToward(${SP(b, 'T')}, ${V(b, 'V', 3)});\n`, 'Use it in "forever" to chase');
+  st('m_patrol', '%1 walks back and forth at speed %2', [spr(), num('V')], 230, b => `${SP(b)}.patrol(${V(b, 'V', 2)});\n`);
+  st('m_sp_do', '%1 %2', [spr(), dd('A', [['jump', 'jump'], ['stop', 'stop'], ['disappear', 'remove'], ['hide', 'hide'], ['show', 'show']])], 230, b => `${SP(b)}.${b.getFieldValue('A')}();\n`);
+  st('m_physics', '%1 moves like %2', [spr(), dd('P', [['platform (gravity)', 'platform'], ['top-down', 'topdown'], ['ghost (through walls)', 'ghost']])], 230, b => `${SP(b)}.physics = ${q(b.getFieldValue('P'))};\n`);
+  st('m_set', 'set %1 of %2 to %3', [dd('P', PROPS), spr(), num('V')], 230, b => `${SP(b)}.${b.getFieldValue('P')} = ${V(b, 'V', 0)};\n`);
+  st('m_change', 'change %1 of %2 by %3', [dd('P', PROPS), spr(), num('V')], 230, b => `${SP(b)}.${b.getFieldValue('P')} += ${V(b, 'V', 1)};\n`);
+  val('m_get', '%1 of %2', [dd('P', PROPS.concat([['name', 'name'], ['look', 'look']])), spr()], null, 230, b => [`${SP(b)}.${b.getFieldValue('P')}`, ORD().MEMBER || 1.2]);
+  // Looks
+  st('m_look', '%1 looks like %2', [spr(), any('V')], 330, b => `${SP(b)}.setLook(${V(b, 'V', '"🙂"')});\n`);
+  st('m_say', '%1 says %2 for %3 seconds', [spr(), any('T'), num('V')], 330, b => `${SP(b)}.say(${V(b, 'T', '"Hi!"')}, ${V(b, 'V', 2)});\n`);
+  st('m_faceleft', '%1 picture faces left %2', [spr(), { type: 'field_checkbox', name: 'V', checked: true }], 330, b => `${SP(b)}.faceLeft = ${b.getFieldValue('V') === 'TRUE'};\n`, 'Turn on if your sprite walks backwards');
+  st('m_show_text', 'show big text %1 for %2 seconds', [any('T'), num('V')], 330, b => `showText(${V(b, 'T', '"Hello!"')}, ${V(b, 'V', 0)});\n`, '0 seconds = stays until you hide it');
+  st('m_hide_text', 'hide big text', [], 330, () => 'hideText();\n');
+  // Sensing
+  val('m_touching', '%1 touching sprite named %2', [spr(), txt('N', 'enemy')], 'Boolean', 180, b => [`${SP(b)}.touching(${q(b.getFieldValue('N'))})`, ORD().FUNCTION_CALL]);
+  val('m_touching_tile', '%1 touching tile %2', [spr(), txt('L', 'C')], 'Boolean', 180, b => [`${SP(b)}.touchingTile(${q(b.getFieldValue('L'))})`, ORD().FUNCTION_CALL]);
+  val('m_on_ground', '%1 is on the ground', [spr()], 'Boolean', 180, b => [`${SP(b)}.onGround`, ORD().MEMBER || 1.2]);
+  val('m_distance', 'distance from %1 to %2', [spr(), spr('T')], 'Number', 180, b => [`${SP(b)}.distanceTo(${SP(b, 'T')})`, ORD().FUNCTION_CALL]);
+  val('m_key_down', 'key %1 is pressed', [dd('K', KEY_OPTS.filter(o => o[1] !== 'any'))], 'Boolean', 180, b => [`isKeyDown(${q(b.getFieldValue('K'))})`, ORD().FUNCTION_CALL]);
+  val('m_time', 'seconds in this scene', [], 'Number', 180, () => ['getTime()', ORD().FUNCTION_CALL]);
+  st('m_data_set', 'set %1 note %2 to %3', [spr(), txt('K', 'health'), any('V')], 180, b => `${SP(b)}.data[${q(b.getFieldValue('K'))}] = ${V(b, 'V', 0)};\n`, 'Each sprite (and each clone) keeps its own notes');
+  val('m_data_get', '%1 note %2', [spr(), txt('K', 'health')], null, 180, b => [`${SP(b)}.data[${q(b.getFieldValue('K'))}]`, ORD().MEMBER || 1.2]);
+  // Score and lives
+  st('m_score', '%1 score %2', [dd('A', [['set', 'setScore'], ['change', 'changeScore']]), num('V')], 60, b => `${b.getFieldValue('A')}(${V(b, 'V', 1)});\n`);
+  st('m_lives', '%1 lives %2', [dd('A', [['set', 'setLives'], ['change', 'changeLives']]), num('V')], 60, b => `${b.getFieldValue('A')}(${V(b, 'V', 3)});\n`);
+  val('m_score_get', '%1', [dd('A', [['score', 'getScore'], ['lives', 'getLives']])], 'Number', 60, b => [`${b.getFieldValue('A')}()`, ORD().FUNCTION_CALL]);
+  st('m_hurt', 'lose a life and restart the scene', [], 60, () => 'hurt();\n');
+  st('m_end', '%1 with text %2', [dd('A', [['win', 'win'], ['game over', 'gameOver']]), any('T')], 60, b => `${b.getFieldValue('A')}(${V(b, 'T', '""')});\n`);
+  // Events
+  ev('m_when_start', 'when the game starts', [], () => 'whenStart(', '');
+  ev('m_when_scene', 'when scene %1 starts', [txt('N', 'level 1')], b => `whenScene(${q(b.getFieldValue('N'))}, `, '');
+  ev('m_forever', 'forever (60 times a second)', [], () => 'forever(', '', 'Runs over and over while the game plays');
+  ev('m_every', 'every %1 seconds', [{ type: 'field_number', name: 'V', value: 2, min: .05 }], b => `every(${Number(b.getFieldValue('V'))}, `, '');
+  ev('m_when_key', 'when %1 key is pressed', [dd('K', KEY_OPTS)], b => `whenKey(${q(b.getFieldValue('K'))}, `, '');
+  ev('m_when_tapped', 'when %1 is tapped', [txt('N', 'stage')], b => `whenTapped(${q(b.getFieldValue('N'))}, `, 'me', 'Type a sprite name, or "stage" for anywhere');
+  ev('m_when_touch', 'when %1 touches %2', [txt('A', 'hero'), txt('B', 'enemy')], b => `whenTouch(${q(b.getFieldValue('A'))}, ${q(b.getFieldValue('B'))}, `, 'me, other', '"this sprite" is the first one, "other sprite" is the second');
+  ev('m_when_touch_tile', 'when %1 touches tile %2', [txt('N', 'hero'), txt('L', 'C')], b => `whenTouchTile(${q(b.getFieldValue('N'))}, ${q(b.getFieldValue('L'))}, `, 'me');
+  // Reward powers
+  st('m_dash', '%1 dashes (reward)', [spr()], 50, b => `${SP(b)}.dash();\n`);
+  st('m_shield', '%1 shield for %2 seconds (reward)', [spr(), num('V')], 50, b => `${SP(b)}.shield(${V(b, 'V', 3)});\n`);
+  st('m_slowmo', 'slow motion for %1 seconds (reward)', [num('V')], 50, b => `slowMotion(${V(b, 'V', 1)});\n`);
+}
+const B = (type, fields, inputs, extra) => Object.assign({ type, fields, inputs }, extra || {});
+const named = n => ({ block: B('m_named', { N: n }) });
+const TOOLBOX = { kind: 'categoryToolbox', contents: [
+  { kind: 'category', name: 'Game', colour: '210', contents: ['m_name', 'm_bg', 'm_bg2', 'm_colors', 'm_gravity', 'm_view', 'm_music'].map(t => ({ kind: 'block', type: t, inputs: t === 'm_bg' || t === 'm_bg2' || t === 'm_colors' ? { V: SH.color('#5ec8ff') } : undefined })) },
+  { kind: 'category', name: 'Scenes', colour: '120', contents: [
+    { kind: 'block', type: 'm_scene', inputs: { ROWS: { block: chain([B('m_row', { ROW: '' }), B('m_row', { ROW: '   @' }), B('m_row', { ROW: '==========' })]) } } },
+    { kind: 'block', type: 'm_row' }, { kind: 'block', type: 'm_goto_scene' }, { kind: 'block', type: 'm_next_scene' }, { kind: 'block', type: 'm_restart_scene' }, { kind: 'block', type: 'm_restart_game' }, { kind: 'block', type: 'm_scene_name' }] },
+  { kind: 'category', name: 'Tiles', colour: '20', contents: [{ kind: 'block', type: 'm_tile' }, { kind: 'block', type: 'm_set_tile', inputs: { X: SH.num(5), Y: SH.num(3) } }, { kind: 'block', type: 'm_get_tile', inputs: { X: SH.num(5), Y: SH.num(3) } }, { kind: 'block', type: 'm_tile_xy' }] },
+  { kind: 'category', name: 'Sprites', colour: '290', contents: [
+    { kind: 'block', type: 'm_make', inputs: { X: SH.num(2), Y: SH.num(2) } }, { kind: 'block', type: 'm_from_tiles' },
+    { kind: 'block', type: 'm_control', inputs: { S: named('hero') } }, { kind: 'block', type: 'm_follow', inputs: { S: named('hero') } },
+    { kind: 'block', type: 'm_clone_at', inputs: { S: named('enemy'), X: SH.num(5), Y: SH.num(0) } },
+    { kind: 'block', type: 'm_named' }, { kind: 'block', type: 'm_me' }, { kind: 'block', type: 'm_other' }, { kind: 'block', type: 'm_all' }, { kind: 'block', type: 'm_count' }] },
+  { kind: 'category', name: 'Motion', colour: '230', contents: [
+    { kind: 'block', type: 'm_move', inputs: { S: named('hero'), X: SH.num(1), Y: SH.num(0) } }, { kind: 'block', type: 'm_goto', inputs: { S: named('hero'), X: SH.num(2), Y: SH.num(2) } },
+    { kind: 'block', type: 'm_toward', inputs: { S: named('enemy'), T: named('hero'), V: SH.num(2) } }, { kind: 'block', type: 'm_patrol', inputs: { S: { block: B('m_me') }, V: SH.num(2) } },
+    { kind: 'block', type: 'm_sp_do', inputs: { S: named('hero') } }, { kind: 'block', type: 'm_physics', inputs: { S: named('hero') } },
+    { kind: 'block', type: 'm_set', inputs: { S: named('hero'), V: SH.num(5) } }, { kind: 'block', type: 'm_change', inputs: { S: named('hero'), V: SH.num(1) } }, { kind: 'block', type: 'm_get', inputs: { S: named('hero') } }] },
+  { kind: 'category', name: 'Looks', colour: '330', contents: [
+    { kind: 'block', type: 'm_look', inputs: { S: named('hero'), V: SH.text('😎') } }, { kind: 'block', type: 'm_say', inputs: { S: named('hero'), T: SH.text('Hi!'), V: SH.num(2) } },
+    { kind: 'block', type: 'm_faceleft', inputs: { S: named('hero') } }, { kind: 'block', type: 'm_show_text', inputs: { T: SH.text('Level 1'), V: SH.num(2) } }, { kind: 'block', type: 'm_hide_text' },
+    { kind: 'block', type: 'x_say', inputs: { V: SH.text('Nice!') } }, { kind: 'block', type: 'x_sound' }] },
+  { kind: 'category', name: 'Events', colour: '45', contents: ['m_when_start', 'm_when_scene', 'm_forever', 'm_every', 'm_when_key', 'm_when_tapped', 'm_when_touch', 'm_when_touch_tile'].map(t => ({ kind: 'block', type: t })) },
+  { kind: 'category', name: 'Sensing', colour: '180', contents: [
+    { kind: 'block', type: 'm_touching', inputs: { S: named('hero') } }, { kind: 'block', type: 'm_touching_tile', inputs: { S: named('hero') } }, { kind: 'block', type: 'm_on_ground', inputs: { S: named('hero') } },
+    { kind: 'block', type: 'm_distance', inputs: { S: named('hero'), T: named('enemy') } }, { kind: 'block', type: 'm_key_down' }, { kind: 'block', type: 'm_time' },
+    { kind: 'block', type: 'm_data_set', inputs: { S: { block: B('m_me') }, V: SH.num(3) } }, { kind: 'block', type: 'm_data_get', inputs: { S: { block: B('m_me') } } }] },
+  { kind: 'category', name: 'Score', colour: '60', contents: [{ kind: 'block', type: 'm_score', inputs: { V: SH.num(1) } }, { kind: 'block', type: 'm_lives', inputs: { V: SH.num(3) } }, { kind: 'block', type: 'm_score_get' },
+    { kind: 'block', type: 'm_hurt' }, { kind: 'block', type: 'm_end', inputs: { T: SH.text('You win!') } }] },
+  { kind: 'category', name: 'Rewards', colour: '50', contents: [{ kind: 'label', text: 'Finish Builder quests to unlock these' },
+    { kind: 'block', type: 'm_dash', inputs: { S: named('hero') } }, { kind: 'block', type: 'm_tile', fields: { L: 'P', LOOK: '🌀', T: 'portal' } },
+    { kind: 'block', type: 'm_slowmo', inputs: { V: SH.num(1) } }, { kind: 'block', type: 'm_shield', inputs: { S: named('hero'), V: SH.num(3) } }] },
+  { kind: 'sep' },
+  { kind: 'category', name: 'Logic', colour: '210', contents: [{ kind: 'block', type: 'controls_if' }, { kind: 'block', type: 'controls_if', extraState: { hasElse: true } }, { kind: 'block', type: 'logic_compare' }, { kind: 'block', type: 'logic_operation' },
+    { kind: 'block', type: 'logic_negate' }, { kind: 'block', type: 'logic_boolean' }, { kind: 'block', type: 'x_chance' }] },
+  { kind: 'category', name: 'Loops', colour: '120', contents: [{ kind: 'block', type: 'controls_repeat_ext', inputs: { TIMES: SH.num(5) } }, { kind: 'block', type: 'controls_whileUntil' },
+    { kind: 'block', type: 'controls_for', inputs: { FROM: SH.num(1), TO: SH.num(10), BY: SH.num(1) } }, { kind: 'block', type: 'controls_forEach', inputs: { LIST: { block: B('m_all', { N: 'enemy' }) } } }, { kind: 'block', type: 'controls_flow_statements' }] },
+  { kind: 'category', name: 'Math', colour: '230', contents: [{ kind: 'block', type: 'math_number' }, { kind: 'block', type: 'math_arithmetic' }, { kind: 'block', type: 'math_single' },
+    { kind: 'block', type: 'math_round' }, { kind: 'block', type: 'math_modulo' }, { kind: 'block', type: 'x_random' }, { kind: 'block', type: 'math_random_int', inputs: { FROM: SH.num(1), TO: SH.num(10) } }] },
+  { kind: 'category', name: 'Text', colour: '160', contents: [{ kind: 'block', type: 'text' }, { kind: 'block', type: 'text_join' }, { kind: 'block', type: 'text_length' }, { kind: 'block', type: 'x_color' }] },
+  { kind: 'category', name: 'Lists', colour: '260', contents: [{ kind: 'block', type: 'lists_create_with' }, { kind: 'block', type: 'lists_create_with', extraState: { itemCount: 0 } }, { kind: 'block', type: 'lists_length' },
+    { kind: 'block', type: 'lists_getIndex' }, { kind: 'block', type: 'lists_setIndex' }, { kind: 'block', type: 'lists_indexOf' }, { kind: 'block', type: 'lists_isEmpty' }] },
+  { kind: 'category', name: 'Variables', colour: '330', custom: 'VARIABLE' },
+  { kind: 'category', name: 'Functions', colour: '290', custom: 'PROCEDURE' }
+] };
+function STARTER_BLOCKS(){
+  const T = t => SH.text(t), N = n => SH.num(n);
+  const ifScene = (name, then) => B('controls_if', {}, { IF0: { block: B('logic_compare', { OP: 'EQ' }, { A: { block: B('m_scene_name') }, B: T(name) }) }, DO0: { block: then } });
+  const setup = chain([
+    B('m_name', { V: 'Fox Quest' }), B('m_bg', {}, { V: SH.color('#5ec8ff') }), B('m_gravity', { V: 30 }),
+    B('m_tile', { L: 'L', LOOK: '🔥', T: 'deadly' }), B('m_tile', { L: 'T', LOOK: '🌳', T: 'decoration' }),
+    B('variables_set', { VAR: { id: 'v_lives' } }, { VALUE: N(3) }),
+    B('m_scene', { N: 'title' }),
+    B('m_scene', { N: 'level 1' }, { ROWS: { block: chain(MAP_ROWS.map(r => B('m_row', { ROW: r }))) } }),
+    B('m_scene', { N: 'the end' })
+  ]);
+  const ev = (type, fields, body) => B(type, fields, body ? { DO: { block: Array.isArray(body) ? chain(body) : body } } : {});
+  const blocks = [
+    setup,
+    ev('m_when_start', {}, B('m_lives', { A: 'setLives' }, { V: { block: B('variables_get', { VAR: { id: 'v_lives' } }) } })),
+    ev('m_when_scene', { N: 'title' }, B('m_show_text', {}, { T: T('Fox Quest! Press space or tap to start'), V: N(0) })),
+    ev('m_when_key', { K: 'space' }, ifScene('title', B('m_goto_scene', { N: 'level 1' }))),
+    ev('m_when_tapped', { N: 'stage' }, ifScene('title', B('m_goto_scene', { N: 'level 1' }))),
+    ev('m_when_scene', { N: 'level 1' }, [
+      B('m_make', { N: 'fox', L: '🦊' }, { X: { block: B('m_tile_xy', { P: 'tileX', L: '@' }) }, Y: { block: B('m_tile_xy', { P: 'tileY', L: '@' }) } }),
+      B('m_control', { ST: 'platformer', K: 'both' }, { S: named('fox') }),
+      B('m_follow', {}, { S: named('fox') }),
+      B('m_from_tiles', { L: 'E', N: 'snail', LOOK: '🐌' }, { DO: { block: B('m_patrol', {}, { S: { block: B('m_me') }, V: N(2) }) } })]),
+    ev('m_when_touch', { A: 'fox', B: 'snail' }, B('controls_if', {}, {
+      IF0: { block: B('logic_compare', { OP: 'GT' }, { A: { block: B('m_get', { P: 'vy' }, { S: { block: B('m_me') } }) }, B: N(0) }) },
+      DO0: { block: chain([B('m_sp_do', { A: 'remove' }, { S: { block: B('m_other') } }), B('m_sp_do', { A: 'jump' }, { S: { block: B('m_me') } }), B('m_score', { A: 'changeScore' }, { V: N(5) }), B('x_sound', { S: 'pop' })]) },
+      ELSE: { block: B('m_hurt') } }, { extraState: { hasElse: true } })),
+    B('procedures_defnoreturn', { NAME: 'cheer' }, { STACK: { block: chain([B('m_show_text', {}, { T: { block: B('variables_get', { VAR: { id: 'v_words' } }) }, V: N(0) }), B('x_sound', { S: 'coin' })]) } },
+      { extraState: { params: [{ name: 'words', id: 'v_words' }] } }),
+    ev('m_when_scene', { N: 'the end' }, B('procedures_callnoreturn', {}, { ARG0: { block: B('text_join', {}, { ADD0: T('You win! Score: '), ADD1: { block: B('m_score_get', { A: 'getScore' }) } }, { extraState: { itemCount: 2 } }) } },
+      { extraState: { name: 'cheer', params: ['words'] } }))
+  ];
+  let y = 20;
+  blocks.forEach((b, i) => { b.x = i === 0 ? 20 : 620; b.y = i === 0 ? 20 : y; if (i) y += 190; });
+  return { blocks: { languageVersion: 0, blocks }, variables: [{ name: 'startLives', id: 'v_lives' }, { name: 'words', id: 'v_words' }] };
+}
+
+// ---------- Blank Slate quests ----------
+const BLANK_MAP_TEXT = "\n\n\n   @\n====================";
+function mapChanged(){ return sceneOrder.some(n => { const t = scenes[n].lines.join('\n'); return scenes[n].lines.length && levelChangedFrom(t, EXAMPLE_MAP_TEXT) && levelChangedFrom(t, BLANK_MAP_TEXT) && levelChangedFrom(t, DEFAULT_MAP); }); }
+const srcNames = (re, idx) => { const out = new Set(), s = sourceText(); let m; while ((m = re.exec(s))) out.add(m[idx]); return out; };
+function spriteNames(){
+  const a = srcNames(/makeSprite\(\s*(["'`])(.*?)\1/g, 2), b = srcNames(/spritesFromTiles\(\s*(["'`]).*?\1\s*,\s*(["'`])(.*?)\2/g, 3);
+  b.forEach(n => a.add(n)); return a;
+}
+const QUESTS = [
+  { id: 'name', text: 'Give your game a new name', hint: 'Change game.name, or the "game name" block.', check: () => !['Fox Quest', 'My Game'].includes(String(game.name)) },
+  { id: 'map', text: 'Paint your own map', hint: 'Use the Map tab, or change the rows of a scene.', check: () => mapChanged() },
+  { id: 'tile', text: 'Invent your own tile', hint: 'Use addTile, or the "new tile" block.', check: () => Object.keys(customTiles).some(k => !(k === 'L' && customTiles[k].look === '🔥') && !(k === 'T' && customTiles[k].look === '🌳')) },
+  { id: 'sprites', text: 'Make 3 different kinds of sprites', hint: 'Use makeSprite or "turn every tile into sprite" with 3 different names.', check: () => spriteNames().size >= 3 },
+  { id: 'move', text: 'Make a sprite move with your own code', hint: 'Try "move", "move toward" or "set x speed" inside forever or an event.', check: () => /\.(move|moveToward)\(|\.(vx|vy|x|y)\s*(\+|-)?=[^=]/.test(sourceText()) },
+  { id: 'touch', text: 'Make something happen when sprites touch', hint: 'Use whenTouch with two sprite names of your own.', check: () => { const s = sourceText(), re = /whenTouch\(\s*(["'`])(.*?)\1\s*,\s*(["'`])(.*?)\3/g; let m; while ((m = re.exec(s))) if (!(m[2] === 'fox' && m[4] === 'snail')) return true; return false; } },
+  { id: 'variable', text: 'Make your own variable', hint: 'In Blocks, open Variables and tap "Create variable". In code, use let.', check: () => [...srcNames(/\b(?:let|var|const)\s+([A-Za-z_$][\w$]*)/g, 1)].some(n => !['startLives', 'i', 'j', 'k', 'count'].includes(n)) },
+  { id: 'function', text: 'Make your own function', hint: 'In Blocks, open Functions. In code, write function myName() { ... }.', check: () => [...srcNames(/function\s+([A-Za-z_$][\w$]*)\s*\(/g, 1)].some(n => n !== 'cheer') },
+  { id: 'clone', text: 'Make clones', hint: 'Use "clone at", or sprite.clone(), maybe inside "every 2 seconds".', check: () => /\.clone\(|cloneAt\(/.test(sourceText()) },
+  { id: 'scene', text: 'Add a new scene', hint: 'Add a scene with a new name, then go to it.', check: () => sceneOrder.some(n => !['title', 'level 1', 'the end', 'main'].includes(n)) && /goToScene\(|nextScene\(/.test(sourceText()) },
+  { id: 'picture', text: 'Use a picture you made', hint: 'Upload a drawing, then use its name as a look.', check: () => { const s = sourceText().toLowerCase(); return Object.keys(images).some(k => s.includes('"' + k + '"') || s.includes("'" + k + "'")); } },
+  { id: 'beatmusic', text: 'Make your own beat', hint: 'Change the squares on the Music tab, then run your code.', check: () => JSON.stringify(music.grid) !== JSON.stringify(STARTER) && music.grid.some(r => r.some(Boolean)) }
+];
+const REWARDS = [
+  { id: 'dash', at: 3, icon: '💨', name: 'Dash power', code: 'whenKey("x", function() {\n  getSprite("hero").dash();  // a quick burst forward\n});' },
+  { id: 'portal', at: 5, icon: '🌀', name: 'Portal tiles', code: 'addTile("P", "🌀", "portal");  // step on one, pop out of another' },
+  { id: 'slowmo', at: 7, icon: '🐢', name: 'Slow motion power', code: 'slowMotion(2);  // everything slows down for 2 seconds' },
+  { id: 'master', at: 99, icon: '👑', name: 'Shield power + crown and fanfare', code: 'getSprite("hero").shield(3);  // deadly tiles can\'t hurt for 3 seconds' }
+];
+function showLocked(t){ say(t); }
+function showRankBadge(){ if (!game) return; $('gameName').textContent = (unlocked('master') ? '👑 ' : '') + game.name; }
+function announceReward(r){ say(`Reward unlocked: ${r.name}!`); sfx(r.id === 'master' ? 'fanfare' : 'coin'); }
+function celebrateQuest(q){ say(`Builder quest done: ${q.text}!`); prizeTune(); }
+function isPlayingActively(){ return mode === 'playing'; }
+function paused_(){ return mode === 'paused'; }
+
+// ---------- Start blank ----------
+const BLANK_CODE = `// ===== MY GAME, FROM SCRATCH! =====
+game.name = "My Game";
+
+// Paint your map on the Map tab, or type it here. @ is the start spot.
+scene("level 1", \`${BLANK_MAP_TEXT}
+\`);
+
+whenScene("level 1", function() {
+  makeSprite("hero", "🙂", tileX("@"), tileY("@"));
+  control(getSprite("hero"), "platformer");
+  follow(getSprite("hero"));
+});
+`;
+function BLANK_BLOCKS(){
+  const rows = BLANK_MAP_TEXT.split('\n').slice(1).map(r => B('m_row', { ROW: r }));
+  const setup = chain([B('m_name', { V: 'My Game' }), B('m_scene', { N: 'level 1' }, { ROWS: { block: chain(rows) } })]);
+  const lvl = B('m_when_scene', { N: 'level 1' }, { DO: { block: chain([
+    B('m_make', { N: 'hero', L: '🙂' }, { X: { block: B('m_tile_xy', { P: 'tileX', L: '@' }) }, Y: { block: B('m_tile_xy', { P: 'tileY', L: '@' }) } }),
+    B('m_control', { ST: 'platformer', K: 'both' }, { S: named('hero') }), B('m_follow', {}, { S: named('hero') })]) } });
+  return { blocks: { languageVersion: 0, blocks: [Object.assign(setup, { x: 20, y: 20 }), Object.assign(lvl, { x: 520, y: 20 })] } };
+}
+
+$('blank').onclick = () => twice($('blank'), 'Start blank', () => {
+  if (BK.mode === 'blocks'){
+    store.set(KEYP + 'blocks', JSON.stringify(BLANK_BLOCKS()));
+    if (BK.ws){ BK.ws.clear(); Blockly.serialization.workspaces.load(BLANK_BLOCKS(), BK.ws); }
+  } else $('code').value = BLANK_CODE;
+  runCode();
+  $('ok').textContent = 'A blank game! Paint your map on the Map tab.';
+});
+
+// ---------- Builder quests + builder break ----------
+// Small build missions that check themselves off when the code runs, plus a gentle
+// "time to build" banner after a few minutes of only playing.
+let questDone = readJSON(KEYP + 'quests', {});
+let playSeconds = +(store.get(KEYP + 'playsec') || 0), lastSourceKey = store.get(KEYP + 'srckey') || '';
+const BREAK_AFTER = 300;
+function sourceText(){ return BK.mode === 'blocks' ? (store.get(KEYP + 'gen') || '') : $('code').value; }
+function saidSomethingNew(known){
+  const re = /say\((["'`])((?:\\.|(?!\1).)*)\1/g; let m;
+  const src = sourceText();
+  while ((m = re.exec(src))){ const t = m[2].replace(/\\(.)/g, '$1').trim(); if (t && !known.some(k => t.startsWith(k))) return true; }
+  return false;
+}
+function picturesUsed(looks){ const ks = Object.keys(images); return looks.some(l => ks.includes(String(l ?? '').trim().toLowerCase())); }
+function nextQuest(){ return QUESTS.find(q => !questDone[q.id]); }
+
+// ---------- Quest rewards: finishing quests unlocks new things to use in code ----------
+const RANKS = [[0, 'Rookie builder'], [3, 'Builder'], [5, 'Pro builder'], [7, 'Expert builder'], [99, 'Master builder']];
+function questCount(){ return QUESTS.filter(q => questDone[q.id]).length; }
+function unlocked(id){ const r = REWARDS.find(x => x.id === id); return !!r && questCount() >= Math.min(r.at, QUESTS.length); }
+function rankName(){ const n = questCount(); if (n >= QUESTS.length) return 'Master builder'; let name = RANKS[0][1]; RANKS.forEach(([at, nm]) => { if (n >= at) name = nm; }); return name; }
+const lockedSaid = {};
+// Powers from rewards only work once unlocked; otherwise they explain how to unlock them
+function powerOk(id){ if (unlocked(id)) return true; lockedNote(id); return false; }
+function lockedNote(id){
+  const r = REWARDS.find(x => x.id === id); if (!r || lockedSaid[id]) return;
+  lockedSaid[id] = true;
+  const need = Math.min(r.at, QUESTS.length);
+  showLocked(`🔒 ${r.name} unlocks after ${need} Builder quests. You have ${questCount()}.`);
+}
+function renderRewards(){
+  const n = questCount();
+  $('rwList').innerHTML = REWARDS.map(r => { const at = Math.min(r.at, QUESTS.length), on = n >= at;
+    return `<div class="rw ${on ? '' : 'locked'}"><span class="rwi">${on ? r.icon : '🔒'}</span><span>${esc(r.name)} <small>${on ? 'Unlocked! Use: <code>' + esc(r.code).replace(/\n/g, '<br>') + '</code>' : `Finish ${at} quests to unlock`}</small></span></div>`; }).join('');
+  $('rankName').textContent = rankName();
+}
+function renderQuests(){
+  const done = QUESTS.filter(q => questDone[q.id]).length;
+  $('qCount').textContent = `${done} of ${QUESTS.length}`;
+  $('qBar').style.width = (done / QUESTS.length * 100) + '%';
+  renderRewards();
+  if (typeof showRankBadge === 'function') showRankBadge();
+  $('qList').innerHTML = QUESTS.map(q => `<li class="${questDone[q.id] ? 'done' : ''}"><span class="qmark" aria-hidden="true">${questDone[q.id] ? '✓' : ''}</span><span>${esc(q.text)}${questDone[q.id] ? '' : `<small>${esc(q.hint)}</small>`}</span></li>`).join('');
+}
+function markQuest(id){
+  if (questDone[id]) return;
+  const q = QUESTS.find(x => x.id === id); if (!q) return;
+  const before = REWARDS.filter(r => unlocked(r.id)).map(r => r.id);
+  questDone[id] = true; store.set(KEYP + 'quests', JSON.stringify(questDone));
+  renderQuests(); celebrateQuest(q);
+  const fresh = REWARDS.find(r => unlocked(r.id) && !before.includes(r.id));
+  if (fresh) setTimeout(() => announceReward(fresh), 2800);
+}
+let questTimer = 0;
+function queueQuestCheck(){
+  clearTimeout(questTimer);
+  questTimer = setTimeout(() => {
+    QUESTS.forEach(q => { try { if (!questDone[q.id] && q.check && q.check()) markQuest(q.id); } catch(e){} });
+    const key = String(sourceText().length) + ':' + sourceText().slice(-400);
+    if (key !== lastSourceKey){ lastSourceKey = key; store.set(KEYP + 'srckey', key); playSeconds = 0; breakSnooze = 0; store.set(KEYP + 'playsec', 0); hideBreak(); }
+    if (playLocked() && !readJSON(KEYP + 'locksrc', []).includes(normSrc(sourceText()))){ setLock(false); playSeconds = 0; store.set(KEYP + 'playsec', 0); }
+  }, 50);
+}
+function hideBreak(){ $('builderBreak').hidden = true; }
+function showBreak(){
+  const q = nextQuest();
+  $('bbText').textContent = q ? `Next quest: ${q.text}` : 'Try changing something new in your game!';
+  $('builderBreak').hidden = false;
+}
+$('bbGo').onclick = () => { hideBreak(); playSeconds = 0; $('tab-build').click(); };
+let breakSnooze = 0;
+$('bbLater').onclick = () => { hideBreak(); breakSnooze = playSeconds + 120; };
+$('qResetBtn').onclick = () => twice($('qResetBtn'), 'Reset quests', () => { questDone = {}; store.set(KEYP + 'quests', '{}'); renderQuests(); });
+setInterval(() => {
+  if ($('play').hidden || paused_() || !isPlayingActively()) return;
+  playSeconds++;
+  if (playSeconds % 10 === 0) store.set(KEYP + 'playsec', playSeconds);
+  if (playSeconds >= PLAY_LIMIT && !playLocked()) forceBuild();
+  else if (playSeconds >= BREAK_AFTER && playSeconds >= breakSnooze && $('builderBreak').hidden && !playLocked()) showBreak();
+}, 1000);
+// ---------- Play time limit: after 10 minutes of playing without building, Play locks ----------
+// It unlocks when the game's code changes and runs. The lock is saved, so reloading the page doesn't skip it.
+const PLAY_LIMIT = 600;
+// Comments and spaces don't count as a change, and switching between Blocks and Code doesn't either
+const normSrc = t => String(t || '').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, '');
+function playLocked(){ return store.get(KEYP + 'playlock') === '1'; }
+function setLock(on){
+  store.set(KEYP + 'playlock', on ? '1' : '0');
+  $('playLock').hidden = !on;
+  $('tab-play').textContent = on ? '🔒 Play' : 'Play';
+  if (on){ const q = nextQuest(); $('lockHint').textContent = q ? `Idea: ${q.text}.` : ''; }
+}
+function forceBuild(){
+  if (typeof setBig === 'function') setBig(false);
+  store.set(KEYP + 'locksrc', JSON.stringify([normSrc(store.get(KEYP + 'gen')), normSrc($('code').value), normSrc(sourceText())]));
+  setLock(true); hideBreak(); show('build');
+  setTimeout(() => $('playLock').scrollIntoView({ block: 'center', behavior: 'smooth' }), 50);
+}
+const showUnlocked = show;
+show = function(view){
+  if (view === 'play' && playLocked()){
+    showUnlocked('build');
+    const b = $('playLock'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
+    b.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return;
+  }
+  showUnlocked(view);
+};
+setLock(playLocked()); if (playLocked()) show('build');
+renderQuests();
+
+// ---------- Level painter: tap or drag to draw the level ----------
+{
+  const LP = { grid: [], dirty: false, tool: '#', cs: 36, undo: [], drawing: false, panX: null, panScroll: 0, loaded: false };
+  const can = $('lpCan'), pc = can.getContext('2d'), wrap = $('lpWrap'), spacer = $('lpSpacer');
+  const BASE_TOOLS = [
+    ['✋', 'Move', 'move'], ['🧽', 'Erase', ' '], ['=', 'Ground', '='], ['#', 'Block', '#'], ['^', 'Spikes', '^'], ['C', 'Coin', 'C'],
+    ['J', 'Bounce pad', 'J'], ['G', 'Goal flag', 'G'], ['@', 'Start spot', '@']];
+  function toolList(){
+    const t = BASE_TOOLS.slice();
+    Object.keys(customTiles || {}).forEach(k => { if (!BASE_TOOLS.some(b => b[2] === k)) t.push([k, `${k} (${customTiles[k].type})`, k]); });
+    // letters your code turns into sprites, like E for enemies
+    const used = new Set(LP.grid.flat()); [...sourceText().matchAll(/spritesFromTiles\(\s*(["'`])(.)\1/g)].forEach(m => used.add(m[2]));
+    [...used].forEach(k => { if (k && k.trim() && !t.some(b => b[2] === k)) t.push([k, `${k} (sprite spot)`, k]); });
+    return t;
+  }
+  function renderPalette(){
+    $('lpPal').innerHTML = toolList().map(([sym, label, ch]) => `<button class="tool" data-ch="${esc(ch)}" aria-pressed="${LP.tool === ch}"><canvas width="64" height="64" data-prev="${esc(ch)}"></canvas><span>${esc(label)}</span></button>`).join('');
+    document.querySelectorAll('#lpPal canvas').forEach(pv => {
+      const ch = pv.dataset.prev, g = pv.getContext('2d'); g.clearRect(0, 0, 64, 64);
+      if (!tileDef(ch) && ch !== 'move' && ch !== ' '){ g.font = '800 34px ui-monospace,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#13213a'; g.fillText(ch, 32, 34); return; }
+      if (ch === 'move' || ch === ' '){ g.font = `38px ${EMOJI_FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch === 'move' ? '✋' : '🧽', 32, 35); return; }
+      const d = tileDef(ch); if (!d) return;
+      withPainterCtx(g, [' ', ch], () => drawTile(d, 8, 12, 44, 0, 0));
+    });
+  }
+  // drawTile draws on the game's canvas context and reads the game's level, so borrow both for a moment
+  function withPainterCtx(g, lines, fn){
+    const saved = { cx, levelLines, LH, LW, painting };
+    cx = g; levelLines = lines; LH = lines.length; LW = Math.max(...lines.map(l => l.length)); painting = true;
+    try { fn(); } finally { cx = saved.cx; levelLines = saved.levelLines; LH = saved.LH; LW = saved.LW; painting = saved.painting; }
+  }
+  function H(){ return LP.grid.length; }
+  function W(){ return LP.grid[0] ? LP.grid[0].length : 0; }
+  function loadFromGame(){
+    const lines = painterLines(); if (!lines.length) lines.push('', '', '', '   @', '==========');
+    const w = Math.max(30, Math.max(...lines.map(l => l.length)) + 8);
+    LP.grid = lines.map(l => (l + ' '.repeat(w)).slice(0, w).split(''));
+    LP.undo = []; LP.dirty = false; LP.loaded = true; status();
+  }
+  function status(){ $('lpStatus').textContent = LP.dirty ? 'Not saved yet. Tap "Save and test" when you are ready.' : ''; }
+  function layout(){
+    const cs = LP.cs;
+    spacer.style.width = (W() * cs) + 'px'; spacer.style.height = (H() * cs + 22) + 'px';
+    draw();
+  }
+  function draw(){
+    const cs = LP.cs, dpr = Math.min(2, devicePixelRatio || 1), vw = Math.min(wrap.clientWidth, W() * cs), vh = H() * cs + 22;
+    can.style.left = wrap.scrollLeft + 'px'; can.style.width = vw + 'px'; can.style.height = vh + 'px';
+    if (can.width !== Math.round(vw * dpr) || can.height !== Math.round(vh * dpr)){ can.width = Math.round(vw * dpr); can.height = Math.round(vh * dpr); }
+    pc.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pc.fillStyle = isColor(game.background) ? game.background : '#7fd4ff'; pc.fillRect(0, 0, vw, vh);
+    pc.fillStyle = 'rgba(19,33,58,.85)'; pc.fillRect(0, 0, vw, 22);
+    const c0 = Math.floor(wrap.scrollLeft / cs), c1 = Math.min(W() - 1, c0 + Math.ceil(vw / cs) + 1), off = -(wrap.scrollLeft % cs);
+    pc.font = '700 12px "Baloo 2",sans-serif'; pc.textBaseline = 'middle'; pc.textAlign = 'center'; pc.fillStyle = '#fff';
+    for (let c = c0; c <= c1; c++) if (c % 5 === 0) pc.fillText(String(c), off + (c - c0) * cs + cs / 2, 11);
+    const lines = LP.grid.map(r => r.join(''));
+    withPainterCtx(pc, lines, () => {
+      for (let r = 0; r < H(); r++) for (let c = c0; c <= c1; c++){
+        const ch = LP.grid[r][c]; if (ch === ' ') continue;
+        const d = tileDef(ch), x = off + (c - c0) * cs, y = 22 + r * cs;
+        if (d) drawTile(d, x, y, cs, c, r);
+        else { pc.fillStyle = '#13213a'; pc.font = `800 ${cs * .6}px ui-monospace,monospace`; pc.fillText(ch, x + cs / 2, y + cs / 2); }
+      }
+    });
+    pc.strokeStyle = 'rgba(19,33,58,.18)'; pc.lineWidth = 1; pc.beginPath();
+    for (let c = c0; c <= c1 + 1; c++){ const x = Math.round(off + (c - c0) * cs) + .5; pc.moveTo(x, 22); pc.lineTo(x, vh); }
+    for (let r = 0; r <= H(); r++){ const y = 22 + r * cs + .5; pc.moveTo(0, y); pc.lineTo(vw, y); }
+    pc.stroke();
+
+  }
+  function cellAt(e){
+    const r = can.getBoundingClientRect();
+    const x = e.clientX - r.left + wrap.scrollLeft, y = e.clientY - r.top - 22;
+    return { c: Math.floor(x / LP.cs), r: Math.floor(y / LP.cs) };
+  }
+  function paint(e){
+    const { c, r } = cellAt(e);
+    if (r < 0 || r >= H() || c < 0 || c >= W()) return;
+    if (LP.grid[r][c] === LP.tool) return;
+    LP.grid[r][c] = LP.tool; LP.dirty = true; status(); draw();
+  }
+  can.addEventListener('pointerdown', e => {
+    e.preventDefault(); can.setPointerCapture?.(e.pointerId);
+    if (LP.tool === 'move'){ LP.panX = e.clientX; LP.panScroll = wrap.scrollLeft; return; }
+    LP.undo.push(LP.grid.map(r => r.slice())); if (LP.undo.length > 40) LP.undo.shift();
+    LP.drawing = true; paint(e);
+  });
+  can.addEventListener('pointermove', e => {
+    if (LP.panX !== null){ wrap.scrollLeft = LP.panScroll - (e.clientX - LP.panX); return; }
+    if (LP.drawing) paint(e);
+  });
+  const stop = () => { LP.drawing = false; LP.panX = null; };
+  can.addEventListener('pointerup', stop); can.addEventListener('pointercancel', stop);
+  wrap.addEventListener('scroll', draw);
+  addEventListener('resize', () => { if (!$('level').hidden) draw(); });
+  $('lpPal').addEventListener('click', e => {
+    const b = e.target.closest('.tool'); if (!b) return;
+    LP.tool = b.dataset.ch;
+    document.querySelectorAll('#lpPal .tool').forEach(t => t.setAttribute('aria-pressed', t === b));
+  });
+  $('lpZoom').oninput = () => { const mid = (wrap.scrollLeft + wrap.clientWidth / 2) / LP.cs; LP.cs = +$('lpZoom').value; layout(); wrap.scrollLeft = mid * LP.cs - wrap.clientWidth / 2; draw(); };
+  $('lpUndo').onclick = () => { if (LP.undo.length){ LP.grid = LP.undo.pop(); LP.dirty = true; status(); layout(); } };
+  const edit = fn => { LP.undo.push(LP.grid.map(r => r.slice())); fn(); LP.dirty = true; status(); layout(); };
+  $('lpLonger').onclick = () => edit(() => LP.grid.forEach(r => r.push(...' '.repeat(10).split(''))));
+  $('lpShorter').onclick = () => { if (W() > 15) edit(() => LP.grid.forEach(r => r.splice(-10))); };
+  $('lpTaller').onclick = () => { if (H() < 40) edit(() => LP.grid.unshift(' '.repeat(W()).split(''))); };
+  $('lpLower').onclick = () => { if (H() > 2) edit(() => LP.grid.shift()); };
+  $('lpBottom').onclick = () => { if (H() < 40) edit(() => LP.grid.push(' '.repeat(W()).split(''))); };
+  $('lpLeft').onclick = () => { wrap.scrollLeft -= wrap.clientWidth * .8; };
+  $('lpRight').onclick = () => { wrap.scrollLeft += wrap.clientWidth * .8; };
+  $('lpClear').onclick = () => twice($('lpClear'), 'Clear map', () => edit(() => {
+    LP.grid = LP.grid.map((r, i) => r.map(() => i === LP.grid.length - 1 ? '=' : ' '));
+    LP.grid[LP.grid.length - 2][2] = '@';
+  }));
+  // pick which scene to paint
+  window.fillSceneMenu = () => {
+    const sel = $('lpScene'); const names = sceneOrder.slice();
+    if (!names.includes(painterScene)) painterScene = names[0] || '';
+    sel.innerHTML = names.map(n => `<option value="${esc(n)}"${n === painterScene ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  };
+  $('lpScene').onchange = async () => {
+    if (LP.dirty && await saveLevel()) runCode();
+    painterScene = $('lpScene').value; loadFromGame(); renderPalette(); layout();
+  };
+  function levelRows(){
+    const rows = LP.grid.map(r => r.join('').replace(/\s+$/, ''));
+    while (rows.length > 1 && !rows[rows.length - 1]) rows.pop();
+    if (rows.length && !rows[0]) rows[0] = ' ';
+    return rows;
+  }
+  async function saveLevel(){
+    const rows = levelRows();
+    if (BK.mode === 'blocks'){
+      if (!(await ensureBlockly())){ $('lpStatus').textContent = "Blocks didn't load. Switch Build to Code mode and try again."; return false; }
+      const live = BK.ws;
+      const ws = live || new Blockly.Workspace();
+      if (!live) Blockly.serialization.workspaces.load(savedBlocks(), ws);
+      let lvl = ws.getAllBlocks(false).find(b => b.type === 'm_scene' && b.getFieldValue('N') === painterScene);
+      if (!lvl){ lvl = ws.newBlock('m_scene'); lvl.setFieldValue(painterScene || 'level 1', 'N'); if (ws.rendered){ lvl.initSvg(); lvl.render(); } lvl.moveBy(20, 20); }
+      const first = lvl.getInputTargetBlock('ROWS'); if (first) first.dispose(false);
+      let conn = lvl.getInput('ROWS').connection;
+      rows.forEach(row => {
+        const b = ws.newBlock('m_row'); b.setFieldValue(row, 'ROW');
+        if (ws.rendered){ b.initSvg(); b.render(); }
+        conn.connect(b.previousConnection); conn = b.nextConnection;
+      });
+      store.set(KEYP + 'blocks', JSON.stringify(Blockly.serialization.workspaces.save(ws)));
+      if (!live) ws.dispose();
+    } else {
+      const t = $('code'), name = painterScene || 'level 1', nq = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const text = 'scene(' + JSON.stringify(name) + ', `\n' + rows.join('\n') + '\n`);';
+      const withMap = new RegExp('scene\\(\\s*(["\'])' + nq + '\\1\\s*,\\s*`[\\s\\S]*?`\\s*\\);?'), noMap = new RegExp('scene\\(\\s*(["\'])' + nq + '\\1\\s*\\);?');
+      if (withMap.test(t.value)) t.value = t.value.replace(withMap, () => text);
+      else if (noMap.test(t.value)) t.value = t.value.replace(noMap, () => text);
+      else t.value += '\n' + text + '\n';
+      store.set(KEYP + 'code', t.value);
+    }
+    LP.dirty = false; status();
+    return true;
+  }
+  $('lpTest').onclick = async () => { if (await saveLevel()){ runCode(); LP.loaded = false; show('play'); } };
+  window.__openPainter = () => {
+    if (!LP.loaded || !LP.dirty) loadFromGame();
+    renderPalette(); requestAnimationFrame(layout);
+  };
+}
+
+$('code').value = store.get('mgs-code') || EXAMPLE_CODE;
+setMode(BK.mode);
+runCode();
+if (BK.mode === 'blocks') ensureBlockly().then(ok => { if (ok) runCode(); });
+requestAnimationFrame(frame);
+// ---------- Color picker that writes the code for you ----------
+{
+  const SW = [['red','#ff3b30'],['orange','#ff9500'],['gold','#ffd23f'],['green','#34c759'],['teal','#2ec4b6'],['sky blue','#5ec8ff'],
+              ['blue','#2f6bff'],['purple','#8f6bff'],['pink','#ff4f8b'],['brown','#8b5a2b'],['white','#ffffff'],['black','#13213a']];
+  let picked = '#ff4f8b';
+  const showPick = (hex, btn) => {
+    picked = hex.toLowerCase(); $('colorPick').value = picked; $('colorCode').textContent = `"${picked}"`;
+    document.querySelectorAll('#swatches .sw').forEach(b => b.setAttribute('aria-pressed', b === btn));
+  };
+  $('swatches').innerHTML = SW.map(([n, h]) => `<button class="sw" style="background:${h}" data-hex="${h}" aria-label="${n}" title="${n}"></button>`).join('');
+  $('swatches').addEventListener('click', e => { const b = e.target.closest('.sw'); if (b) showPick(b.dataset.hex, b); });
+  $('colorPick').addEventListener('input', () => showPick($('colorPick').value, null));
+  $('putColor').onclick = () => {
+    const t = $('code'), v = t.value, pos = t.selectionStart ?? 0;
+    const ls = v.lastIndexOf('\n', pos - 1) + 1, le = v.indexOf('\n', pos) === -1 ? v.length : v.indexOf('\n', pos);
+    const line = v.slice(ls, le), m = /("|')(#[0-9a-fA-F]{3,8}|[a-zA-Z ]+)\1/.exec(line);
+    if (m && /color|background|look|makeSprite/i.test(line)){
+      const start = ls + m.index + 1, end = start + m[2].length;
+      t.setRangeText(picked, start, end, 'select');
+      $('colorOk').textContent = 'Done! Tap "Run my code" to see it.';
+    } else {
+      t.setRangeText(`"${picked}"`, pos, t.selectionEnd ?? pos, 'end');
+      $('colorOk').textContent = 'Added at your cursor. Tap "Run my code" to see it.';
+    }
+    store.set('mgs-code', t.value);
+    t.focus({ preventScroll: true });
+  };
+}
+
+// ---------- Expand the editor to full screen ----------
+function setExpanded(on){
+  $('editorCard').classList.toggle('expanded', on); document.body.classList.toggle('noscroll', on);
+  $('expandBtn').setAttribute('aria-pressed', on); $('expandBtn').textContent = on ? 'Close' : 'Expand';
+  setTimeout(() => {
+    if (BK.ws && !$('blocksArea').hidden){
+      Blockly.svgResize(BK.ws);
+    }
+  }, 60);
+}
+
+// ---------- Undo and redo buttons for the editor ----------
+{
+  const t = $('code'), H = { past: [], future: [], last: t.value, timer: 0 };
+  const snap = () => { if (t.value !== H.last){ H.past.push(H.last); if (H.past.length > 100) H.past.shift(); H.future = []; H.last = t.value; } };
+  t.addEventListener('input', () => { clearTimeout(H.timer); H.timer = setTimeout(snap, 400); });
+  // also notice changes made by buttons (Start over, Start blank, the painter, opening a file)
+  setInterval(() => { if (document.activeElement !== t) snap(); }, 800);
+  const setCode = v => { t.value = v; H.last = v; t.dispatchEvent(new Event('input', { bubbles: true })); };
+  const step = redo => {
+    if (BK.mode === 'blocks'){ if (BK.ws) BK.ws.undo(redo); return; }
+    clearTimeout(H.timer); snap();
+    const from = redo ? H.future : H.past, to = redo ? H.past : H.future;
+    if (!from.length) return;
+    to.push(t.value); setCode(from.pop());
+  };
+  $('undoEd').onclick = () => step(false);
+  $('redoEd').onclick = () => step(true);
+}
+$('expandBtn').onclick = () => setExpanded(!$('editorCard').classList.contains('expanded'));
+$('run').addEventListener('click', () => setExpanded(false));
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('editorCard').classList.contains('expanded')) setExpanded(false); });
+['play', 'level', 'music'].forEach(v => $('tab-' + v).addEventListener('click', () => setExpanded(false)));
+
+// ---------- "Run my code" reminder when going back to Play with unrun changes ----------
+var lastRunSrc; // declared with var so the first automatic run (earlier in this file) can set it
+function sourceNow(){
+  if (BK.mode === 'blocks') return BK.defined ? blocksToCode() : lastRunSrc;
+  return $('code').value.replace(/[\u201C\u201D\u201E\u2033]/g, '"').replace(/[\u2018\u2019\u201A\u2032]/g, "'");
+}
+function checkUnrun(){ if (lastRunSrc != null && sourceNow() !== lastRunSrc) $('runPrompt').hidden = false; }
+$('tab-play').addEventListener('click', () => setTimeout(checkUnrun, 0));
+$('rpRun').onclick = () => { $('runPrompt').hidden = true; runCode(); };
+$('rpLater').onclick = () => { $('runPrompt').hidden = true; };
+
+}
+</script>
+<script>
+// "Are you using this at an appropriate time?" check, once per visit (per browser tab session)
+(() => {
+  const gate = document.getElementById('timeGate'); if (!gate) return;
+  let ok = false; try { ok = sessionStorage.getItem('gs-time-ok') === '1'; } catch(e){}
+  if (ok){ gate.remove(); return; }
+  document.documentElement.style.overflow = 'hidden';
+  const input = document.getElementById('tgInput'), msg = document.getElementById('tgMsg');
+  setTimeout(() => input.focus(), 50);
+  const YES = /^(y+e*s+|y+a+s+|y+e+a+h*|y+a+h*|y+e+p+|y+u+p+|y|ye|sure|ok|okay|k|kk|of course|ofc|absolutely|definitely|totally|correct|right|affirmative|true|yes please|uh huh|uhhuh|mhm|si|oui|ja|hai|i am|im|it is|yes i am|yes it is|yeah i am|yep i am|of course i am)$/;
+  const NO = /\b(no+|nope|nah|not|nay|never)\b/;
+  document.getElementById('tgForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const a = input.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (NO.test(a)){ msg.style.color = '#b8325f'; msg.textContent = "OK! Come back when it's a good time 👋"; input.value = ''; return; }
+    if (YES.test(a) || /^(yes|yeah|yep|yup|sure|of course|absolutely) /.test(a)){
+      try { sessionStorage.setItem('gs-time-ok', '1'); } catch(e){}
+      document.documentElement.style.overflow = ''; gate.remove(); return;
+    }
+    msg.style.color = '#13213a'; msg.textContent = a ? 'Type yes to keep going.' : 'Type your answer first.';
+    input.select();
+  });
+})();
+</script>
+</body>
+</html>

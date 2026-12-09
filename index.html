@@ -12,10 +12,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: proud, playful — a class arcade
-   IDEA: a shelf of three game cartridges
+   IDEA: a shelf of four game cartridges
    PICTURE: each cartridge's label is a tiny scene from its game
    COLOUR and TYPE: sunny yellow field, deep ink; each cartridge keeps its game's colors; Baloo 2
-   LAYOUT: title, then three cartridges side by side, stacked on phones */
+   LAYOUT: title, then four cartridges in a 2x2 grid, stacked on phones */
 :root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1b1440);--ink:light-dark(#13213a,#fff6d8);--card:light-dark(#fff,#2a2160);--line:light-dark(#13213a,#0c0826)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -23,7 +23,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Baloo 2",ui-r
 main{max-width:1000px;margin:auto;padding:clamp(28px,5vw,56px) max(4vw,16px) 48px}
 h1{margin:0;font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight:800;text-wrap:balance}
 .sub{margin:8px 0 28px;font-size:18px;font-weight:600;opacity:.8}
-.shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
 .cart{display:block;text-decoration:none;color:inherit;background:var(--card);border:4px solid var(--line);border-radius:26px;box-shadow:0 8px 0 var(--line);overflow:hidden;transition:transform .12s}
 .cart:hover,.cart:focus-visible{transform:translateY(-4px)}
 .cart:active{transform:translateY(4px);box-shadow:0 2px 0 var(--line)}
@@ -33,7 +33,7 @@ h1{margin:0;font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight:800;text
 .label b{display:block;font-size:30px;line-height:1.05;font-weight:800}
 .label span{display:block;margin-top:6px;font-size:16px;opacity:.8}
 .label .go{display:inline-block;margin-top:14px;padding:6px 18px;border-radius:12px;border:3px solid var(--line);font-weight:800;font-size:18px}
-.c .go{background:#ff5a5f;color:#fff}.d .go{background:#ff4f8b;color:#fff}.r .go{background:#2f6bff;color:#fff}
+.c .go{background:#ff5a5f;color:#fff}.d .go{background:#ff4f8b;color:#fff}.r .go{background:#2f6bff;color:#fff}.m .go{background:#8f6bff;color:#fff}
 .note{margin-top:28px;font-size:15px;opacity:.75}
 @media(max-width:900px){.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.shelf{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.cart{transition:none}}
@@ -104,6 +104,19 @@ h1{margin:0;font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight:800;text
       </svg>
       <div class="label"><b>Race Game Studio</b><span>Two players, one iPad. Build the track and program your own items.</span><span class="go">Play</span></div>
     </a>
+    <a class="cart m" href="maker.html">
+      <svg viewBox="0 0 400 220" role="img" aria-label="A blank grid with a fox, a block platform, a coin and a goal flag">
+        <rect width="400" height="220" fill="#7fd4ff"/>
+        <g stroke="#ffffff" stroke-opacity=".45" stroke-width="2"><line x1="20" y1="0" x2="20" y2="220"/><line x1="60" y1="0" x2="60" y2="220"/><line x1="100" y1="0" x2="100" y2="220"/><line x1="140" y1="0" x2="140" y2="220"/><line x1="180" y1="0" x2="180" y2="220"/><line x1="220" y1="0" x2="220" y2="220"/><line x1="260" y1="0" x2="260" y2="220"/><line x1="300" y1="0" x2="300" y2="220"/><line x1="340" y1="0" x2="340" y2="220"/><line x1="380" y1="0" x2="380" y2="220"/><line x1="0" y1="20" x2="400" y2="20"/><line x1="0" y1="60" x2="400" y2="60"/><line x1="0" y1="100" x2="400" y2="100"/><line x1="0" y1="140" x2="400" y2="140"/><line x1="0" y1="180" x2="400" y2="180"/></g>
+        <rect y="180" width="400" height="40" fill="#3b2e7a"/><rect y="180" width="400" height="9" fill="#34c759"/>
+        <g fill="#8f6bff" stroke="#13213a" stroke-width="3"><rect x="182" y="102" width="36" height="36" rx="6"/><rect x="222" y="102" width="36" height="36" rx="6"/><rect x="262" y="102" width="36" height="36" rx="6"/></g>
+        <circle cx="240" cy="78" r="12" fill="#ffd23f" stroke="#c98a00" stroke-width="4"/>
+        <rect x="336" y="112" width="6" height="68" fill="#13213a"/><path d="M342 114 L380 127 L342 140 Z" fill="#ff3b30"/>
+        <text x="80" y="176" text-anchor="middle" font-size="52" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif">🦊</text>
+        <text x="200" y="40" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="22" fill="#13213a">Make anything</text>
+      </svg>
+      <div class="label"><b>Blank Slate Studio</b><span>Paint a map, add sprites and scenes, and code your own game from scratch.</span><span class="go">Play</span></div>
+    </a>
   </div>
   <p class="note">Your games save on this device. Use "Download my game" in each game's Build tab to keep a copy.</p>
 </main>
@@ -131,6 +144,5 @@ h1{margin:0;font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight:800;text
   });
 })();
 </script>
-<!-- republish 2026-12-02 -->
 </body>
 </html>
