@@ -1868,8 +1868,47 @@ $('rpLater').onclick = () => { $('runPrompt').hidden = true; };
 }
 </script>
 <script>
-// "Are you using this at an appropriate time?" check, once per visit (per browser tab session)
+// Game Studio is only open during class: Wednesdays 8:50-9:50 AM and Thursdays 2:00-3:00 PM, California time.
+// Inside those times it asks "Are you using this at an appropriate time?" once per visit (per browser tab session).
 (() => {
+  const OPEN = [{ day: 'Wed', from: 8 * 60 + 50, to: 9 * 60 + 50 }, { day: 'Thu', from: 14 * 60 + 15, to: 15 * 60 + 15 }];
+  const HOURS = 'Open Wednesdays 8:50–9:50 AM and Thursdays 2:15–3:15 PM.';
+  // Teacher override: stored only as a fingerprint, so it can't be read from the page code. Lasts until the tab is closed.
+  const TEACHER = 'fad7cc14ab0d133191c048eef409276774d0caf240af65d1a9015235cdc34eca';
+  const teacherOn = () => { try { return sessionStorage.getItem('gs-teacher') === '1'; } catch(e){ return false; } };
+  const isOpen = () => {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map(p => [p.type, p.value]));
+    const mins = (+parts.hour % 24) * 60 + +parts.minute;
+    return OPEN.some(w => w.day === parts.weekday && mins >= w.from && mins < w.to);
+  };
+  const showClosed = () => {
+    if (teacherOn() || document.getElementById('closedGate')) return;
+    const old = document.getElementById('timeGate'); if (old) old.remove();
+    const g = document.createElement('div');
+    g.id = 'closedGate'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-labelledby', 'cgTitle');
+    g.style.cssText = "position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(19,33,58,.96);font-family:'Baloo 2',ui-rounded,system-ui,sans-serif";
+    g.innerHTML = '<div style="width:min(460px,100%);background:#fffdf4;color:#13213a;border:4px solid #0c0826;border-radius:24px;box-shadow:0 8px 0 #0c0826;padding:26px 24px 24px;text-align:center">' +
+      '<div style="font-size:44px;line-height:1">🔒</div><h2 id="cgTitle" style="margin:8px 0 6px;font-size:28px;line-height:1.1">Game Studio is closed right now</h2>' +
+      '<p style="margin:0;font-size:17px;color:#4d5a75">' + HOURS + ' Your work is saved for next time.</p>' +
+      '<details style="margin-top:16px;font-size:14px;color:#4d5a75"><summary style="cursor:pointer">Teacher</summary>' +
+      '<form id="cgForm" style="margin-top:8px;display:flex;gap:8px;justify-content:center"><input id="cgPass" type="password" autocomplete="off" aria-label="Teacher password" placeholder="Teacher password" style="min-height:44px;border:3px solid #13213a;border-radius:12px;padding:0 10px;font:700 16px inherit;width:60%">' +
+      '<button style="min-height:44px;padding:0 14px;border:3px solid #13213a;border-radius:12px;background:#2ec4b6;font:800 16px inherit;cursor:pointer">Unlock</button></form><p id="cgMsg" style="margin:6px 0 0;min-height:20px;font-weight:700;color:#b8325f"></p></details></div>';
+    document.body.appendChild(g);
+    document.documentElement.style.overflow = 'hidden';
+    g.querySelector('#cgForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const typed = g.querySelector('#cgPass').value.toLowerCase().replace(/\s+/g, '');
+      let f = '';
+      try { const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gs-teacher:' + typed)); f = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join(''); } catch(_){}
+      if (f === TEACHER){ try { sessionStorage.setItem('gs-teacher', '1'); sessionStorage.setItem('gs-time-ok', '1'); } catch(_){} g.remove(); document.documentElement.style.overflow = ''; const tg = document.getElementById('timeGate'); if (tg) tg.remove(); }
+      else { g.querySelector('#cgMsg').textContent = "That's not the teacher password."; g.querySelector('#cgPass').select(); }
+    });
+    try { sessionStorage.removeItem('gs-time-ok'); } catch(e){}
+  };
+  // check again every 20 seconds, so the studio closes when class time ends
+  setInterval(() => { if (!isOpen() && !teacherOn()) showClosed(); }, 20000);
+  if (!isOpen() && !teacherOn()){ showClosed(); return; }
+
   const gate = document.getElementById('timeGate'); if (!gate) return;
   let ok = false; try { ok = sessionStorage.getItem('gs-time-ok') === '1'; } catch(e){}
   if (ok){ gate.remove(); return; }
@@ -1880,7 +1919,7 @@ $('rpLater').onclick = () => { $('runPrompt').hidden = true; };
   const NO = /\b(no+|nope|nah|not|nay|never)\b/;
   document.getElementById('tgForm').addEventListener('submit', e => {
     e.preventDefault();
-    const a = input.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const a = input.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
     if (NO.test(a)){ msg.style.color = '#b8325f'; msg.textContent = "OK! Come back when it's a good time 👋"; input.value = ''; return; }
     if (YES.test(a) || /^(yes|yeah|yep|yup|sure|of course|absolutely) /.test(a)){
       try { sessionStorage.setItem('gs-time-ok', '1'); } catch(e){}
