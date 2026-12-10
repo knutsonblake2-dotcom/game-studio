@@ -353,6 +353,7 @@ setLives(3)  changeLives(-1)  getLives()</dt><dd>Score shows at the top. Lives s
           <dt>showText("Level 1", 2);  hideText();</dt><dd>Big words in the middle of the screen. 0 seconds means it stays.</dd>
           <dt>game.background = "#7fd4ff";
 game.gravity = 30;  game.viewWidth = 16;</dt><dd>Background color or picture, how fast things fall, and how many squares fit across the screen.</dd>
+          <dt>game.gravity = -game.gravity;</dt><dd>Flip gravity: platform sprites fall up and walk on the ceiling. Flip it again to go back.</dd>
           <dt>let lives = 3;
 function cheer() { ... }</dt><dd>Your own variables and functions. In Blocks, open Variables and Functions.</dd>
           <dt>me.dash();  slowMotion(2);
@@ -493,7 +494,7 @@ function makeSpriteObj(name, look, x, y){
     move(dx, dy){ moveBy(sp, Number(dx) || 0, Number(dy) || 0); },
     goTo(x, y){ sp.x = Number(x) || 0; sp.y = Number(y) || 0; },
     moveToward(target, speed){ const t = resolve(target); if (!t) return; const dx = t.x - sp.x, dy = t.y - sp.y, d = Math.hypot(dx, dy); if (d < .01) return; const st = Math.min(d, (Number(speed) || sp.speed) / 60); moveBy(sp, dx / d * st, sp.physics === 'platform' ? 0 : dy / d * st); },
-    jump(power){ sp.vy = -(Number(power) || sp.jumpPower); sp.onGround = false; sfx('jump'); },
+    jump(power){ sp.vy = -(Number(power) || sp.jumpPower) * (sp.physics === 'platform' ? gdir() : 1); sp.onGround = false; sfx('jump'); },
     setLook(l){ sp.look = l; },
     say(text, secs){ sp.bubble = { text: String(text), t: Number(secs) || 2 }; },
     hide(){ sp.visible = false; }, show(){ sp.visible = true; },
@@ -549,14 +550,15 @@ function moveBy(sp, dx, dy){
     else {
       if (dy > 0){
         const rr = Math.floor(ny + nb.h - 1e-6); sp.y = rr - nb.h - iy;
-        sp.onGround = true;
+        if (gdir() > 0) sp.onGround = true;
         // bounce pads
-        for (let c = Math.floor(nb.x + .002); c <= Math.floor(nb.x + nb.w - .002); c++){ const d = tileDef(cell(c, rr)); if (d && d.type === 'bounce'){ sp.vy = -sp.jumpPower * 1.45; sfx('boing'); return; } }
-      } else { const rr = Math.floor(ny); sp.y = rr + 1 - iy; }
+        for (let c = Math.floor(nb.x + .002); c <= Math.floor(nb.x + nb.w - .002); c++){ const d = tileDef(cell(c, rr)); if (d && d.type === 'bounce' && gdir() > 0){ sp.vy = -sp.jumpPower * 1.45; sfx('boing'); return; } }
+      } else { const rr = Math.floor(ny); sp.y = rr + 1 - iy; if (gdir() < 0 && sp.physics === 'platform') sp.onGround = true; }
       sp.vy = 0;
     }
   }
 }
+const gdir = () => (Number(game.gravity) < 0 ? -1 : 1);
 function controlSprite(sp, style, keys){
   sp = resolve(sp); if (!sp) return;
   style = String(style || 'platformer').toLowerCase().replace(/[^a-z]/g, '');
@@ -590,18 +592,18 @@ function stepSprite(sp, dt){
   }
   let vx = sp.vx;
   if (sp.dashT > 0) vx = (sp.flip !== !!sp.faceLeft ? -1 : 1) * Math.max(Math.abs(sp.speed) * 3, 15);
-  if (sp.physics === 'platform'){ sp.vy = Math.min(22, sp.vy + (Number(game.gravity) || 0) * dt); }
+  if (sp.physics === 'platform'){ sp.vy = Math.max(-22, Math.min(22, sp.vy + (Number(game.gravity) || 0) * dt)); }
   const wasGround = sp.onGround; sp.onGround = false;
   moveBy(sp, vx * dt, (sp.physics === 'platform' || sp.physics === 'ghost' || !ctl ? sp.vy : sp.vy) * dt);
-  if (sp.physics === 'platform' && !sp.onGround && sp.vy >= 0){ const b = boxOf(sp); if (boxHits(b.x + .002, b.y + b.h + .01, b.w - .004, .02)) sp.onGround = true; }
+  if (sp.physics === 'platform' && !sp.onGround && sp.vy * gdir() >= 0){ const b = boxOf(sp); if (gdir() > 0 ? boxHits(b.x + .002, b.y + b.h + .01, b.w - .004, .02) : boxHits(b.x + .002, b.y - .03, b.w - .004, .02)) sp.onGround = true; }
   sp.airT = sp.onGround ? 0 : sp.airT + dt;
   if (sp.patrolSpeed){
     const b = boxOf(sp), ahead = sp.patrolDir > 0 ? b.x + b.w + .05 : b.x - .05;
     const edge = sp.physics === 'platform' && sp.onGround && !solidAt(Math.floor(ahead), Math.floor(b.y + b.h + .1));
     if (sp.hitWall || edge || (sp.physics !== 'platform' && solidAt(Math.floor(ahead), Math.floor(b.y + b.h / 2)))) sp.patrolDir = -(sp.patrolDir || -1);
   }
-  if (sp.y > mapH + 6 && sp.controls) hurt();
-  else if (sp.y > mapH + 30) sp.dead = true;
+  if ((sp.y > mapH + 6 || sp.y < -8) && sp.controls) hurt();
+  else if (sp.y > mapH + 30 || sp.y < -30) sp.dead = true;
 }
 function tileEvents(sp){
   const now = new Set();
@@ -864,7 +866,7 @@ function draw(){
     const s = (Number(sp.size) || 1) * T, x = ox + sp.x * T, y = oy + sp.y * T;
     if (x < -s * 2 || x > Wpx + s || y < -s * 2 || y > Hpx + s) return;
     if (sp.controls && hurtT > 0 && Math.floor(hurtT * 20) % 2) return;
-    drawLook(sp.look, x, y, s, !!sp.flip);
+    if (sp.physics === 'platform' && gdir() < 0){ cx.save(); cx.translate(0, y * 2 + s); cx.scale(1, -1); drawLook(sp.look, x, y, s, !!sp.flip); cx.restore(); } else drawLook(sp.look, x, y, s, !!sp.flip);
     if (sp.shieldT > 0){ cx.strokeStyle = 'rgba(127,212,255,.95)'; cx.lineWidth = 4; cx.beginPath(); cx.arc(x + s / 2, y + s / 2, s * .7, 0, 7); cx.stroke(); }
     if (sp.bubble){
       cx.font = `800 ${Math.max(13, Math.round(T * .38))}px "Baloo 2",sans-serif`; const tw = cx.measureText(sp.bubble.text).width + 18, bx = x + s / 2 - tw / 2, by = y - T * .7;
@@ -1462,7 +1464,8 @@ function defineGameBlocks(){
   st('m_bg', 'background color %1', [any('V')], 210, b => `game.background = ${V(b, 'V', '"#5ec8ff"')};\n`, 'A color, or the name of a picture you uploaded');
   st('m_bg2', 'background fades to %1', [any('V')], 210, b => `game.background2 = ${V(b, 'V', '"#ffffff"')};\n`);
   st('m_colors', 'color of %1 is %2', [dd('P', [['ground', 'groundColor'], ['blocks', 'blockColor']]), any('V')], 210, b => `game.${b.getFieldValue('P')} = ${V(b, 'V', '"#3b2e7a"')};\n`);
-  st('m_gravity', 'gravity %1', [{ type: 'field_number', name: 'V', value: 30, min: 0, max: 200 }], 210, b => `game.gravity = ${Number(b.getFieldValue('V'))};\n`, 'How fast platform sprites fall');
+  st('m_gravity', 'gravity %1', [{ type: 'field_number', name: 'V', value: 30, min: -200, max: 200 }], 210, b => `game.gravity = ${Number(b.getFieldValue('V'))};\n`, 'How fast platform sprites fall. A minus number makes them fall up.');
+  st('m_flip_gravity', 'flip gravity', [], 210, () => 'game.gravity = -game.gravity;\n', 'Platform sprites fall the other way. Use it in an event.');
   st('m_view', 'screen shows %1 squares across', [{ type: 'field_number', name: 'V', value: 16, min: 4, max: 60 }], 210, b => `game.viewWidth = ${Number(b.getFieldValue('V'))};\n`);
   st('m_music', 'play music %1', [{ type: 'field_checkbox', name: 'V', checked: true }], 210, b => `game.music = ${b.getFieldValue('V') === 'TRUE'};\n`);
   // Scenes and map
@@ -1543,7 +1546,7 @@ function defineGameBlocks(){
 const B = (type, fields, inputs, extra) => Object.assign({ type, fields, inputs }, extra || {});
 const named = n => ({ block: B('m_named', { N: n }) });
 const TOOLBOX = { kind: 'categoryToolbox', contents: [
-  { kind: 'category', name: 'Game', colour: '210', contents: ['m_name', 'm_bg', 'm_bg2', 'm_colors', 'm_gravity', 'm_view', 'm_music'].map(t => ({ kind: 'block', type: t, inputs: t === 'm_bg' || t === 'm_bg2' || t === 'm_colors' ? { V: SH.color('#5ec8ff') } : undefined })) },
+  { kind: 'category', name: 'Game', colour: '210', contents: ['m_name', 'm_bg', 'm_bg2', 'm_colors', 'm_gravity', 'm_flip_gravity', 'm_view', 'm_music'].map(t => ({ kind: 'block', type: t, inputs: t === 'm_bg' || t === 'm_bg2' || t === 'm_colors' ? { V: SH.color('#5ec8ff') } : undefined })) },
   { kind: 'category', name: 'Scenes', colour: '120', contents: [
     { kind: 'block', type: 'm_scene', inputs: { ROWS: { block: chain([B('m_row', { ROW: '' }), B('m_row', { ROW: '   @' }), B('m_row', { ROW: '==========' })]) } } },
     { kind: 'block', type: 'm_row' }, { kind: 'block', type: 'm_goto_scene' }, { kind: 'block', type: 'm_next_scene' }, { kind: 'block', type: 'm_restart_scene' }, { kind: 'block', type: 'm_restart_game' }, { kind: 'block', type: 'm_scene_name' }] },
