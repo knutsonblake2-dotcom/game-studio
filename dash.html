@@ -108,6 +108,10 @@ code,.cheat dt{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14p
 .modes button[aria-pressed=true]{background:var(--line);color:#fff}
 .headrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
 .headrow h2{margin:0 0 12px}
+.bnav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 0}
+.bnav .btn.small{min-width:48px;padding-left:12px;padding-right:12px}
+.bnav .bngo{display:flex;align-items:center;gap:6px;font-weight:700}
+.bnav select{min-height:44px;max-width:260px;border:3px solid var(--line);border-radius:12px;padding:0 8px;font:700 15px inherit;background:#fff}
 #blocklyDiv{height:max(360px,min(620px,calc(100dvh - 300px)));width:100%;border:3px solid var(--line);border-radius:16px;overflow:hidden;background:#f6f9ff}
 #genCode{margin:12px 0 0;max-height:320px;overflow:auto;background:var(--code-bg);color:var(--code-ink);border-radius:14px;padding:12px 14px;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;white-space:pre}
 .blocklyToolboxCategory{min-height:40px}
@@ -211,6 +215,11 @@ body.noscroll{overflow:hidden}
         <div class="edbtns"><div class="modes" role="group" aria-label="Build with"><button id="modeBlocks" aria-pressed="true">Blocks</button><button id="modeCode" aria-pressed="false">Code</button></div><button class="btn small" id="undoEd" aria-label="Undo">↶ Undo</button><button class="btn small" id="redoEd" aria-label="Redo">↷ Redo</button><button class="btn" id="expandBtn" aria-pressed="false">Expand</button></div></div>
       <div id="blocksArea">
         <div id="blocklyDiv"></div>
+        <div class="bnav" role="group" aria-label="Move around your blocks">
+          <button class="btn small" data-scroll="0,1" aria-label="Scroll up">▲</button><button class="btn small" data-scroll="0,-1" aria-label="Scroll down">▼</button><button class="btn small" data-scroll="1,0" aria-label="Scroll left">◀</button><button class="btn small" data-scroll="-1,0" aria-label="Scroll right">▶</button>
+          <button class="btn small" id="bnFit">See all</button><button class="btn small" id="bnTidy">Tidy up</button>
+          <label class="bngo">Jump to <select id="bnGo" aria-label="Jump to a group of blocks"></select></label>
+        </div>
         <p class="ok" id="blockMsg"></p>
         <div class="row">
           <button class="btn" id="showGen">Show my code</button>
@@ -1307,6 +1316,7 @@ function showBlocksUI(){
     componentStyles: { workspaceBackgroundColour: '#f6f9ff', toolboxBackgroundColour: '#13213a', toolboxForegroundColour: '#ffffff', flyoutBackgroundColour: '#e8eefb', flyoutOpacity: 1, scrollbarColour: '#9aa7c7' } });
   const fromStarter = !readJSON(KEYP + 'blocks', null);
   const initial = savedBlocks();
+  try { if (Blockly.Scrollbar) Blockly.Scrollbar.scrollbarThickness = matchMedia('(pointer: coarse)').matches ? 24 : 15; } catch(_){}
   BK.ws = Blockly.inject('blocklyDiv', { toolbox: TOOLBOX, trashcan: true, sounds: false, media: 'vendor/media/', renderer: 'zelos', theme,
     zoom: { controls: true, wheel: false, pinch: true, startScale: .9, maxScale: 1.6, minScale: .35 }, move: { scrollbars: true, drag: true, wheel: true } });
   // Zoom and trash icons come from one small image; build it in so they never go missing
@@ -1816,6 +1826,32 @@ function setExpanded(on){
       Blockly.svgResize(BK.ws);
     }
   }, 60);
+}
+
+
+// ---------- Moving around big block programs (iPad friendly) ----------
+{
+  const ws = () => BK.ws;
+  const scrollBy = (dx, dy) => { const w = ws(); if (!w) return; const m = w.getMetrics(); w.scroll(w.scrollX + dx * m.viewWidth * .45, w.scrollY + dy * m.viewHeight * .45); };
+  document.querySelectorAll('.bnav [data-scroll]').forEach(b => {
+    const [dx, dy] = b.dataset.scroll.split(',').map(Number);
+    let t = null;
+    const stop = () => { clearInterval(t); t = null; };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); scrollBy(dx, dy); stop(); t = setInterval(() => scrollBy(dx * .4, dy * .4), 140); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+  });
+  $('bnFit').onclick = () => { const w = ws(); if (!w) return; w.zoomToFit(); if (w.scale < .45){ w.setScale(.45); } fillJump(); };
+  $('bnTidy').onclick = () => { const w = ws(); if (!w) return; w.cleanUp(); w.scrollCenter(); fillJump(); };
+  const label = b => { let s = ''; try { s = b.toString(); } catch(_){ s = b.type; } s = s.replace(/\s+/g, ' ').trim(); return s.length > 40 ? s.slice(0, 38) + '…' : s; };
+  function fillJump(){
+    const w = ws(); const sel = $('bnGo'); if (!w || !sel) return;
+    const tops = w.getTopBlocks(true);
+    sel.innerHTML = '<option value="">Pick…</option>' + tops.map(b => `<option value="${b.id}">${esc(label(b))}</option>`).join('');
+  }
+  $('bnGo').addEventListener('focus', fillJump);
+  $('bnGo').addEventListener('pointerdown', fillJump);
+  $('bnGo').onchange = () => { const w = ws(); const id = $('bnGo').value; if (!w || !id) return; const b = w.getBlockById(id); if (b){ w.centerOnBlock(id); b.select && b.select(); } $('bnGo').value = ''; };
+  window.__fillJump = fillJump;
 }
 
 // ---------- Undo and redo buttons for the editor ----------
