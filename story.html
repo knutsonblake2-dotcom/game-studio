@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="apple-touch-icon" href="icons/story-180.png">
+<link rel="icon" type="image/png" href="icons/story-512.png">
+<meta name="apple-mobile-web-app-title" content="Dash">
+<title>Story Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: fast, bright, a little dangerous — a level kids are proud to have built
+   IDEA: a handheld game console: chunky housing, wide screen, the level as a grid of letters
+   PICTURE: the running level itself, full width at the top of Play
+   COLOUR and TYPE: sky blue field, deep ink, hot pink accent, sunny yellow support; Baloo 2 + JetBrains Mono for code
+   LAYOUT: Play = big screen + control row; Build = editor + side cards; Music = loop grid */
+:root{color-scheme:light dark;
+ --bg:light-dark(#5ec8ff,#0f1e3a);--ink:light-dark(#13213a,#eaf6ff);
+ --card:light-dark(#ffffff,#1b2d55);--line:light-dark(#13213a,#060d1c);
+ --pink:#ff4f8b;--sun:#ffd23f;--teal:#2ec4b6;--muted:light-dark(#4d5a75,#b8c6e6);
+ --code-bg:light-dark(#13213a,#081226);--code-ink:#eaf6ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Baloo 2",ui-rounded,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px max(4vw,16px) 0;max-width:1240px;margin:auto}
+header h1{margin:0;font-size:32px;line-height:1.05;font-weight:800}
+.brand{display:grid;gap:2px}
+.home{font-weight:700;font-size:15px;color:inherit;opacity:.8;text-underline-offset:3px;min-height:24px}
+.tabs{display:flex;gap:8px}
+.tab{min-height:48px;padding:0 22px;border:3px solid var(--line);border-radius:14px;background:var(--card);font-weight:700;box-shadow:0 4px 0 var(--line)}
+.tab[aria-selected=true]{background:var(--pink);color:#fff}
+main{max-width:1240px;margin:auto;padding:16px max(4vw,16px) 40px}
+.card{background:var(--card);border:3px solid var(--line);border-radius:22px;box-shadow:0 6px 0 var(--line);padding:18px}
+h2{margin:0 0 8px;font-size:24px;line-height:1.1}
+.console{padding:0;overflow:hidden}
+.marquee{background:var(--line);color:#eaf6ff;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 16px;font-weight:800}
+.marquee b{font-size:24px;line-height:1.1}
+.marquee span{font-size:15px;opacity:.85;white-space:nowrap}
+.stage{position:relative;aspect-ratio:16/9;background:#5ec8ff}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:pointer}
+.controls{display:flex;flex-wrap:wrap;gap:10px;padding:12px 16px 16px;align-items:center}
+.controls .tip{color:var(--muted);font-size:15px;margin-left:auto}
+.btn{min-height:48px;padding:0 18px;border:3px solid var(--line);border-radius:14px;background:var(--card);font-weight:700;box-shadow:0 4px 0 var(--line)}
+.btn.go{background:var(--teal);color:#0c1c33}
+.btn[aria-pressed=true]{background:var(--sun);color:#13213a}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;transform:translateY(4px)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.build{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:start}
+.side{display:grid;gap:20px}
+textarea{width:100%;min-height:620px;resize:vertical;background:var(--code-bg);color:var(--code-ink);border:3px solid var(--line);border-radius:16px;padding:14px;font:14px/1.55 "JetBrains Mono",ui-monospace,monospace;tab-size:2;white-space:pre;overflow-wrap:normal;overflow-x:auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.err{display:none;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--pink);color:#fff;font-weight:700}
+.err.show{display:block}
+.ok{color:var(--muted);font-size:15px;margin:8px 0 0}
+.hint{color:var(--muted);margin:10px 0 12px;font-size:15px}
+.field{display:grid;gap:6px;margin-bottom:10px;font-weight:700;font-size:15px}
+.field input[type=text]{min-height:48px;border:3px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);font-size:17px}
+.field input[type=file]{font-size:15px}
+.filebtn{display:inline-flex;align-items:center;position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.filebtn:focus-within{outline:3px solid var(--pink);outline-offset:3px}
+.paste{min-height:48px;max-height:48px;overflow:hidden;border:3px dashed var(--muted);border-radius:12px;padding:10px 12px;margin-bottom:12px;color:var(--muted);font-size:15px}
+.editor{margin-bottom:12px}
+.editor canvas{width:100%;max-width:300px;display:block;margin:0 auto;border:3px solid var(--line);border-radius:12px;background:repeating-conic-gradient(#d9d9d9 0 25%,#fff 0 50%) 0 0/20px 20px;touch-action:manipulation;cursor:crosshair}
+.ctl{display:flex;gap:8px;align-items:center;font-weight:700;font-size:15px}
+.ctl select{min-height:48px;border:3px solid var(--line);border-radius:12px;background:var(--card);padding:0 10px;font-size:16px}
+input[type=range]{accent-color:var(--pink);width:130px}
+.ctl output{min-width:3ch;font-variant-numeric:tabular-nums}
+.pics{display:grid;gap:8px;margin-top:12px}
+.swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.sw{aspect-ratio:1;min-height:40px;border:3px solid var(--line);border-radius:12px;padding:0}
+.sw[aria-pressed=true]{outline:3px solid var(--line);outline-offset:3px}
+.pickrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.pickwrap{width:52px;height:48px;border:3px solid var(--line);border-radius:12px;overflow:hidden;display:block;position:relative}
+.pickwrap input{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);border:0;padding:0;cursor:pointer}
+#colorCode{font-size:16px;font-weight:700}
+.pic{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center}
+.pic img{width:52px;height:52px;object-fit:contain;border:2px solid var(--line);border-radius:10px;background:#fff}
+.pic code{background:var(--code-bg);color:var(--code-ink);padding:2px 6px;border-radius:6px}
+.empty{color:var(--muted);font-size:15px;margin:0}
+code,.cheat dt{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere}
+.cheat dl{margin:0}
+.cheat dt{background:var(--code-bg);color:var(--code-ink);padding:6px 10px;border-radius:10px;margin-top:10px;white-space:pre-wrap}
+.cheat dd{margin:4px 0 0 4px;font-size:15px;color:var(--muted)}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 12px;margin:0;padding:0;list-style:none;font-size:15px}
+.legend code{display:inline-block;min-width:28px;text-align:center;background:var(--code-bg);color:var(--code-ink);border-radius:6px;margin-right:6px;font-weight:700}
+.mhead{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.mhead h2{margin:0 auto 0 0}
+.scroll{overflow-x:auto;padding-bottom:6px}
+.grid{display:grid;grid-template-columns:64px repeat(16,minmax(30px,1fr));gap:4px;min-width:620px}
+.grid .lab{font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;white-space:nowrap}
+.grid .num{text-align:center;font-size:13px;color:var(--muted)}
+.grid .gap{grid-column:1/-1;height:4px}
+.cell{aspect-ratio:1;min-height:30px;border:2px solid var(--line);border-radius:8px;background:var(--card);padding:0;transition:transform .08s}
+.cell.alt{background:light-dark(#e3f4ff,#24396b)}
+.cell[aria-pressed=true]{background:var(--c)}
+.cell.now{box-shadow:0 0 0 3px var(--pink)}
+.cell.now[aria-pressed=true]{transform:scale(1.12)}
+.mel{--c:var(--teal)}.bass{--c:#8f6bff}.drum{--c:var(--pink)}
+.modes{display:inline-flex;gap:0;border:3px solid var(--line);border-radius:14px;overflow:hidden;margin:0 0 12px}
+.modes button{min-height:44px;padding:0 20px;border:0;background:var(--card);font-weight:800}
+.modes button+button{border-left:3px solid var(--line)}
+.modes button[aria-pressed=true]{background:var(--line);color:#fff}
+.headrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.headrow h2{margin:0 0 12px}
+.bnav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 0}
+.bnav .btn.small{min-width:48px;padding-left:12px;padding-right:12px}
+.bnav .bngo{display:flex;align-items:center;gap:6px;font-weight:700}
+.bnav select{min-height:44px;max-width:260px;border:3px solid var(--line);border-radius:12px;padding:0 8px;font:700 15px inherit;background:#fff}
+#blocklyDiv{height:max(360px,min(620px,calc(100dvh - 300px)));width:100%;border:3px solid var(--line);border-radius:16px;overflow:hidden;background:#f6f9ff}
+#genCode{margin:12px 0 0;max-height:320px;overflow:auto;background:var(--code-bg);color:var(--code-ink);border-radius:14px;padding:12px 14px;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;white-space:pre}
+.blocklyToolboxCategory{min-height:40px}
+@media(max-width:820px){#blocklyDiv{height:max(360px,min(520px,calc(100dvh - 300px)))}}
+.edbtns{display:flex;gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
+.edbtns .btn.small{padding-left:12px;padding-right:12px}
+.edbtns .modes{margin:0}
+.card.expanded{position:fixed;inset:0;z-index:50;border-radius:0;border-width:0;box-shadow:none;margin:0;overflow:auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.card.expanded #blocklyDiv{height:calc(100dvh - 250px);min-height:300px}
+.card.expanded textarea{height:calc(100dvh - 250px);min-height:320px;font-size:16px}
+.card.expanded #genCode{max-height:30dvh}
+body.noscroll{overflow:hidden}
+.quests h2{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.quests h2 small{font-size:15px;font-weight:700;opacity:.75}
+.qbar{height:12px;border-radius:999px;background:light-dark(#e7e2cf,#3a3170);overflow:hidden;margin:2px 0 10px}
+.qbar i{display:block;height:100%;width:0;background:var(--qc,#2ec4b6);transition:width .4s}
+.qlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.qlist li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;font-weight:700;line-height:1.25}
+.qlist li small{display:block;font-weight:500;font-size:14px;opacity:.7;margin-top:2px}
+.qlist li.done{opacity:.55}
+.qmark{width:24px;height:24px;border-radius:8px;border:3px solid var(--line);display:grid;place-items:center;font-size:15px;font-weight:800}
+.qlist li.done .qmark{background:var(--qc,#2ec4b6);color:#0c1c33}
+.qfoot{margin-top:10px;display:flex;justify-content:flex-end}
+.qfoot .btn{min-height:40px;font-size:15px}
+.bbreak.lockbar{background:#ffc4c4}
+.lockbar.nudge{animation:lockNudge .5s}
+@keyframes lockNudge{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media (prefers-reduced-motion: reduce){.lockbar.nudge{animation:none}}
+.bbreak{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:var(--sunny,#ffd23f);color:#13213a;border:3px solid var(--line);border-radius:18px;box-shadow:0 5px 0 var(--line);padding:12px 16px;margin-bottom:16px}
+.bbreak b{font-size:22px;line-height:1.1}
+.bbreak span{flex:1 1 220px;font-weight:700}
+.lp .mhead{margin-bottom:4px}
+.palette{display:flex;flex-wrap:wrap;gap:6px;padding:4px 2px 10px;margin-bottom:6px}
+.tool{flex:none;display:grid;justify-items:center;gap:2px;width:72px;padding:6px 4px;border:3px solid var(--line);border-radius:14px;background:var(--card);font-size:12px;font-weight:700;line-height:1.1;text-align:center}
+.tool canvas{width:40px;height:40px}
+.tool[aria-pressed=true]{background:var(--sun);box-shadow:0 0 0 3px var(--pink)}
+.lpwrap{position:relative;overflow-x:auto;overflow-y:hidden;border:3px solid var(--line);border-radius:14px;background:#c9f0ff;-webkit-overflow-scrolling:touch}
+.lpspacer{position:relative}
+.lpwrap canvas{position:absolute;top:0;left:0;touch-action:none;display:block;cursor:crosshair}
+.rewards{margin-top:14px;padding-top:12px;border-top:3px dashed light-dark(#e2dcc6,#3a3170)}
+.rewards h3{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;gap:8px}
+.rewards h3 small{font-size:14px;opacity:.75}
+.rw{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:start;margin-bottom:8px;font-weight:700;line-height:1.25}
+.rw .rwi{font-size:24px;line-height:1.2;text-align:center}
+.rw small{display:block;font-weight:500;font-size:14px;opacity:.75}
+.rw code{font-size:13px;background:var(--code-bg);color:var(--code-ink);padding:1px 6px;border-radius:6px}
+.rw.locked{opacity:.55}
+.rank{display:inline-block;margin-left:8px;padding:0 10px;border-radius:999px;background:#ffd23f;color:#13213a;font-size:14px;vertical-align:middle;border:2px solid #13213a}
+.runprompt{background:#ff9ec0}
+[hidden]{display:none!important}
+@media(max-width:820px){.build{grid-template-columns:minmax(0,1fr)}textarea{min-height:460px}.controls .tip{margin-left:0}}
+@media(prefers-reduced-motion:reduce){.cell{transition:none}}
+.sstage{aspect-ratio:auto;height:min(clamp(320px,calc(100dvh - 230px),720px),62vw);overflow:hidden;container-type:size;cursor:pointer;-webkit-user-select:none;user-select:none;font-family:'Baloo 2',ui-rounded,system-ui,sans-serif}
+#world{position:absolute;inset:0;transition:transform .6s ease}
+#bg{position:absolute;inset:0;background:#fffdf4}
+#deco span{position:absolute;transform:translateX(-50%);line-height:1;pointer-events:none}
+#actors{position:absolute;inset:0}
+.actor{position:absolute;width:0;height:0}
+.actor .body{position:absolute;left:0;bottom:0;transform-origin:50% 100%;translate:-50% 0;display:grid;place-items:end center;transition:transform .3s ease, opacity .4s ease}
+.actor .body > *{grid-area:1/1}
+.actor .emo{font-size:26cqh;line-height:1;display:block}
+.actor img{height:34cqh;width:auto;max-width:40cqw;display:block;object-fit:contain}
+.actor .blob{display:block;width:18cqh;height:24cqh;border-radius:40% 40% 18% 18%;border:3px solid #13213a}
+.bubble{position:absolute;bottom:32cqh;left:0;transform:translateX(-50%);width:max-content;max-width:42cqw;background:#fff;color:#13213a;border:3px solid #13213a;border-radius:18px;padding:8px 14px;font-weight:700;font-size:max(17px,4.4cqh);line-height:1.25;box-shadow:0 4px 0 #13213a;z-index:3}
+.bubble::after{content:"";position:absolute;bottom:-14px;left:50%;margin-left:-10px;border:10px solid transparent;border-top:12px solid #13213a;border-bottom:0}
+.bubble.lefty{transform:translateX(-85%)} .bubble.lefty::after{left:80%}
+.bubble.righty{transform:translateX(-15%)} .bubble.righty::after{left:20%}
+.bubble.think{border-radius:999px;border-style:dashed}
+.bubble.think::after{content:"···";border:0;bottom:-22px;font-size:22px;margin-left:-8px;color:#13213a}
+#textbox{position:absolute;left:3%;right:3%;bottom:3%;background:rgba(255,253,244,.96);color:#13213a;border:3px solid #13213a;border-radius:18px;padding:12px 18px;box-shadow:0 5px 0 #13213a;z-index:4}
+#textin{margin:0;font-weight:700;font-size:max(18px,5cqh);line-height:1.3;min-height:2.6em}
+#tapHint{position:absolute;right:4%;bottom:1%;z-index:5;background:#13213a;color:#fff;border-radius:999px;padding:2px 12px;font-weight:800;font-size:14px;animation:bob 1s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-4px)}}
+#choices{position:absolute;left:0;right:0;bottom:5%;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:0 4%;z-index:6}
+#choices .btn{font-size:max(18px,4.6cqh);min-height:56px;padding:0 22px;box-shadow:0 5px 0 #0c0826}
+#choices .stuck{background:#fffdf4;border:3px dashed #13213a;border-radius:14px;padding:8px 14px;margin:0;font-weight:700}
+#titlebox,#endbox{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;z-index:7;padding:20px}
+#titlebox h2,#endbox h2{margin:0;font-size:max(30px,10cqh);line-height:1.05;color:#fff;text-shadow:0 4px 0 #13213a, 0 0 18px rgba(0,0,0,.35)}
+#endbox{background:rgba(19,33,58,.55)}
+#titlebox .btn,#endbox .btn{font-size:22px;min-height:60px;padding:0 28px}
+#askbox{position:absolute;inset:0;display:grid;place-items:center;z-index:8;background:rgba(19,33,58,.45)}
+#askForm{background:#fffdf4;border:3px solid #13213a;border-radius:18px;padding:16px;display:grid;gap:10px;width:min(440px,90%);box-shadow:0 5px 0 #13213a}
+#askQ{font-weight:800;font-size:20px;color:#13213a}
+#askIn{min-height:48px;border:3px solid #13213a;border-radius:12px;padding:0 12px;font:700 20px 'Baloo 2',ui-rounded,system-ui,sans-serif}
+#sceneLabel{position:absolute;left:10px;top:8px;z-index:5;font-size:12px;font-weight:800;color:#13213a;background:rgba(255,255,255,.7);border-radius:999px;padding:0 8px}
+#sceneLabel:empty{display:none}
+#stoast{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:9;background:#13213a;color:#fff;border-radius:14px;padding:8px 16px;font-weight:700;max-width:90%;text-align:center}
+#weatherfx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#weatherfx span{position:absolute;top:-10%;font-size:5cqh;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(120cqh) rotate(200deg)}}
+.spark{position:absolute;font-size:6cqh;pointer-events:none;animation:spk .9s ease-out forwards;z-index:4}
+@keyframes spk{from{opacity:1;transform:scale(.4)}to{opacity:0;transform:translateY(-6cqh) scale(1.3)}}
+body.bigplay{overflow:hidden}
+body.bigplay .console{position:fixed;inset:0;z-index:60;margin:0;border-radius:0;border-width:0;overflow:auto;padding-top:env(safe-area-inset-top)}
+body.bigplay .console .marquee{display:none}
+body.bigplay .sstage{height:calc(100dvh - 86px)}
+body.bigplay #runPrompt{display:none}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+@media(max-width:820px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+.dwrap{border:3px solid var(--line);border-radius:16px;overflow:hidden;background:#fff}
+#dCan{display:block;width:100%;height:auto;aspect-ratio:4/3;touch-action:none;cursor:crosshair;background:repeating-conic-gradient(#fff 0 25%,#f4f6fb 0 50%) 0 0/24px 24px}
+#dColors{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#dColors .sw{width:44px;min-height:44px}
+[data-tool][aria-pressed=true]{background:#ffd23f}
+.dlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.dthumb{border:3px solid var(--line);border-radius:12px;background:#fff;padding:6px;display:grid;gap:4px;justify-items:center;cursor:pointer;font:700 13px 'Baloo 2',ui-rounded,system-ui,sans-serif;color:#13213a}
+.dthumb img{width:72px;height:64px;object-fit:contain}
+.vlist{display:grid;gap:8px}
+.vrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.vrow b{min-width:160px}
+#vRec.recording{background:#ff3b30;color:#fff;animation:bob .6s ease-in-out infinite alternate}
+#vTake{margin-top:12px}
+#vTake audio{width:100%;max-width:420px}
+.checklist .qlist li.tap{cursor:pointer}
+.checklist .qlist li.tap .qmark{border-style:dashed}
+.checklist .qlist li.done{opacity:.7}
+</style>
+</head>
+<body>
+<div id="timeGate" role="dialog" aria-modal="true" aria-labelledby="tgTitle" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:20px;background:rgba(19,33,58,.94);font-family:'Baloo 2',ui-rounded,system-ui,sans-serif">
+  <form id="tgForm" style="width:min(460px,100%);background:#fffdf4;color:#13213a;border:4px solid #0c0826;border-radius:24px;box-shadow:0 8px 0 #0c0826;padding:26px 24px 22px;text-align:center">
+    <div style="font-size:44px;line-height:1">⏰</div>
+    <h2 id="tgTitle" style="margin:8px 0 6px;font-size:28px;line-height:1.1">Are you using this at an appropriate time?</h2>
+    <p style="margin:0 0 14px;font-size:16px;color:#4d5a75">Type your answer to keep going.</p>
+    <input id="tgInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="Type here"
+      style="width:100%;min-height:52px;border:3px solid #13213a;border-radius:14px;padding:0 14px;font:700 20px 'Baloo 2',ui-rounded,system-ui,sans-serif;text-align:center;background:#fff;color:#13213a">
+    <p id="tgMsg" aria-live="polite" style="min-height:26px;margin:10px 0 6px;font-weight:700;font-size:17px"></p>
+    <button type="submit" style="min-height:50px;padding:0 28px;border:3px solid #13213a;border-radius:14px;background:#2ec4b6;color:#0c1c33;font:800 19px 'Baloo 2',ui-rounded,system-ui,sans-serif;box-shadow:0 4px 0 #13213a;cursor:pointer">Continue</button>
+  </form>
+</div>
+
+<header>
+  <div class="brand"><a class="home" href="./">All games</a><h1>Story Studio</h1></div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" id="tab-play" role="tab" aria-selected="true">Play</button>
+    <button class="tab" id="tab-build" role="tab" aria-selected="false">Build</button>
+    <button class="tab" id="tab-draw" role="tab" aria-selected="false">Draw</button>
+    <button class="tab" id="tab-voices" role="tab" aria-selected="false">Voices</button>
+    <button class="tab" id="tab-music" role="tab" aria-selected="false">Music</button>
+  </nav>
+</header>
+
+<main>
+  <section id="play">
+    <div class="bbreak runprompt" id="runPrompt" hidden role="alert"><b>Not run yet!</b><span>You changed your game but didn't run it yet, so you're playing the old version.</span><button class="btn go" id="rpRun">Run my code</button><button class="btn" id="rpLater">Not now</button></div>
+    <div class="bbreak" id="builderBreak" hidden role="status"><b>Builder break!</b><span id="bbText"></span><button class="btn go" id="bbGo">Go build</button><button class="btn" id="bbLater">Keep playing</button></div>
+    <div class="card console">
+      <div class="marquee"><b id="gameName">My Story</b><span id="bestLine">No endings found yet</span></div>
+      <div class="stage sstage" id="stage">
+        <div id="world"><div id="bg"></div><div id="deco"></div><div id="actors"></div><div id="weatherfx"></div></div>
+        <div id="sceneLabel"></div>
+        <div id="textbox" hidden><p id="textin"></p></div>
+        <div id="tapHint" hidden>Tap to keep going ▸</div>
+        <div id="choices" hidden></div>
+        <div id="askbox" hidden><form id="askForm"><label id="askQ" for="askIn"></label><input id="askIn" type="text" autocomplete="off" maxlength="40"><button class="btn go">OK</button></form></div>
+        <div id="titlebox"><h2 id="titleText">My Story</h2><button class="btn go" id="startBtn">▶ Start the story</button></div>
+        <div id="endbox" hidden><h2 id="endText">The End</h2><button class="btn go" id="againBtn">Read it again</button></div>
+        <div id="stoast" hidden role="status"></div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="bigBtn" aria-pressed="false">Full screen</button>
+        <button class="btn" id="musicToggle" aria-pressed="true">Music: on</button>
+        <button class="btn" id="restart">Back to the title</button>
+        <span class="tip">Tap the story, or press space, to keep reading.</span>
+      </div>
+    </div>
+    <div style="height:20px"></div>
+    <div class="card quests"><h2>Builder quests <small id="qCount"></small></h2><div class="qbar"><i id="qBar"></i></div><ul class="qlist" id="qList"></ul><div class="rewards"><h3>Rewards <small id="rankName"></small></h3><div id="rwList"></div></div><div class="qfoot"><button class="btn" id="qResetBtn">Reset quests</button></div></div>
+  </section>
+
+  <section id="build" class="build" hidden>
+    <div class="bbreak lockbar" id="playLock" hidden role="alert"><b>🔒 Time to build!</b><span>You played for 10 minutes. Change something in your game (not just a comment), then tap <b>Run my code</b> to unlock Play. <span id="lockHint"></span></span></div>
+    <div class="card" id="editorCard">
+      <div class="headrow"><h2>Your story</h2>
+        <div class="edbtns"><div class="modes" role="group" aria-label="Build with"><button id="modeBlocks" aria-pressed="true">Blocks</button><button id="modeCode" aria-pressed="false">Code</button></div><button class="btn small" id="undoEd" aria-label="Undo">↶ Undo</button><button class="btn small" id="redoEd" aria-label="Redo">↷ Redo</button><button class="btn" id="expandBtn" aria-pressed="false">Expand</button></div></div>
+      <div id="blocksArea">
+        <div id="blocklyDiv"></div>
+        <div class="bnav" role="group" aria-label="Move around your blocks">
+          <button class="btn small" data-scroll="0,1" aria-label="Scroll up">▲</button><button class="btn small" data-scroll="0,-1" aria-label="Scroll down">▼</button><button class="btn small" data-scroll="1,0" aria-label="Scroll left">◀</button><button class="btn small" data-scroll="-1,0" aria-label="Scroll right">▶</button>
+          <button class="btn small" id="bnFit">See all</button><button class="btn small" id="bnTidy">Tidy up</button>
+          <label class="bngo">Jump to <select id="bnGo" aria-label="Jump to a group of blocks"></select></label>
+        </div>
+        <p class="ok" id="blockMsg"></p>
+        <div class="row">
+          <button class="btn" id="showGen">Show my code</button>
+          <button class="btn" id="toCode">Turn my blocks into code</button>
+        </div>
+        <pre id="genCode" hidden></pre>
+      </div>
+      <div id="codeArea" hidden>
+      <textarea id="code" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-label="Story code"></textarea>
+      </div>
+      <div class="row">
+        <button class="btn go" id="run">Run my code</button>
+        <button class="btn" id="example">Start over with example</button>
+        <button class="btn" id="blank">Start blank</button>
+      </div>
+      <div class="err" id="err" role="alert"></div>
+      <p class="ok" id="ok"></p>
+    </div>
+    <div class="side">
+      <div class="card">
+        <h2>Save and open</h2>
+        <p class="hint" style="margin-top:0">Download a file of your whole story: blocks, drawings, voices and music. Open it later to keep going.</p>
+        <div class="row" style="margin-top:0">
+          <button class="btn go" id="saveGame">Download my story</button>
+          <label class="btn filebtn">Open a story file<input type="file" id="openGame" accept=".json,application/json,text/plain"></label>
+        </div>
+        <div class="row" id="confirmOpen" hidden>
+          <button class="btn go" id="yesOpen">Yes, open it</button>
+          <button class="btn" id="noOpen">Cancel</button>
+        </div>
+        <div class="err" id="saveErr"></div>
+        <p class="ok" id="saveOk"></p>
+      </div>
+      <div class="card quests checklist">
+        <h2>Writing checklist <small id="ckCount"></small></h2>
+        <ul class="qlist" id="ckList"></ul>
+        <p class="hint">Show a word you saved with curly brackets: <code>"You have {coins} coins."</code></p>
+      </div>
+      <div class="card" id="pickCard" hidden>
+        <h2>Pick a color</h2>
+        <p class="hint" style="margin-top:0">1. Tap the line in your code with the color. 2. Pick a color. 3. Tap "Put it in my code".</p>
+        <div class="swatches" id="swatches"></div>
+        <div class="pickrow">
+          <label class="pickwrap" aria-label="Choose any color"><input type="color" id="colorPick" value="#ff4f8b"></label>
+          <code id="colorCode">"#ff4f8b"</code>
+          <button class="btn go" id="putColor">Put it in my code</button>
+        </div>
+        <p class="ok" id="colorOk">Color names work too, like "gold", "hotpink" or "skyblue".</p>
+      </div>
+      <div class="card">
+        <h2>Upload pictures</h2>
+        <label class="field">1. Choose a picture <input type="file" id="file" accept="image/*"></label>
+        <div class="paste" id="pasteBox" contenteditable="true" role="textbox" aria-label="Paste a picture here">…or press and hold here, then tap Paste</div>
+        <div class="editor" id="editor" hidden>
+          <canvas id="ecan" aria-label="Your picture. Tap a spot to erase that color."></canvas>
+          <p class="hint">Tap the background to erase it. Tap more spots to erase more. Checkers mean see-through.</p>
+          <div class="row">
+            <button class="btn go" id="autoBg">Remove background</button>
+            <button class="btn" id="undoBg">Undo</button>
+            <button class="btn" id="resetBg">Start over</button>
+          </div>
+          <label class="ctl" style="margin-top:12px">Eraser strength <input type="range" id="tol" min="10" max="140" step="5" value="45"></label>
+        </div>
+        <label class="field">2. Give it a short name <input type="text" id="picName" placeholder="like: dog" autocapitalize="off" autocorrect="off"></label>
+        <button class="btn go" id="addPic">Add picture</button>
+        <div class="err" id="picErr"></div>
+        <div class="pics" id="pics"></div>
+      </div>
+      <div class="card cheat">
+        <h2>Code cheat sheet</h2>
+        <dl>
+          <dt>game.name = "The Lost Map";</dt><dd>Your story's title.</dd>
+          <dt>character("Fox", "🦊");</dt><dd>Make a character. The look can be an emoji, a drawing from the Draw tab, or a picture.</dd>
+          <dt>scene("start", function() {
+  ...
+});</dt><dd>A page of your story. The story begins at "start".</dd>
+          <dt>background("forest");</dt><dd>forest, beach, ocean, city, space, castle, night, snow, desert, house, school, jungle. Or a drawing name or a color.</dd>
+          <dt>narrate("It was a dark night.");</dt><dd>Narrator words at the bottom. The reader taps to keep going.</dd>
+          <dt>say("Fox", "Hello!");
+think("Fox", "Hmm...");</dt><dd>Speech and thought bubbles.</dd>
+          <dt>say("Fox", "Hello!", "fox hello");</dt><dd>Add the name of a recording from the Voices tab to hear it.</dd>
+          <dt>show("Fox", "left");  hide("Fox");</dt><dd>Places: "left", "center", "right", "far left", "far right", or a number from 0 to 100.</dd>
+          <dt>walkTo("Fox", "right", "slow");</dt><dd>Speeds: "slow", "normal", "fast".</dd>
+          <dt>jump("Fox")  spin  shake  grow
+shrink  flip  fadeOut  fadeIn</dt><dd>Action words. Each one waits until it's done.</dd>
+          <dt>setLook("Fox", "😮");  wait(1);</dt><dd>Change how a character looks, or pause.</dd>
+          <dt>choice("Go left", "cave");
+choice("Go right", "river");</dt><dd>Buttons the reader taps at the end of the scene. Each goes to a scene.</dd>
+          <dt>goTo("cave");  theEnd("You found the treasure!");</dt><dd>Go straight to a scene, or finish with an ending.</dd>
+          <dt>ask("What is your name?", "name");</dt><dd>The reader types an answer. Use it later: "Hi, {name}!"</dd>
+          <dt>setValue("friendship", 0);
+changeValue("friendship", 1);
+getValue("friendship")</dt><dd>Numbers to keep track of. Use them in an if, or in words: "{friendship}".</dd>
+          <dt>addItem("key");  removeItem("key");
+hasItem("key")</dt><dd>Things to carry. Try: if (hasItem("key")) { choice("Open the door", "door"); }</dd>
+          <dt>playSound("pop");  playVoice("fox hello");</dt><dd>Sounds: "pop", "coin", "boing", "laser", "crash", "jump", "clap".</dd>
+          <dt>sparkle("Fox");  weather("snow");
+zoom("Fox");  dance("Fox");</dt><dd>🔒 Reward powers. Finish Builder quests to unlock them.</dd>
+          <dt>game.textSpeed = "slow";  game.music = false;</dt><dd>How fast words appear, and the music from the Music tab.</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="draw" hidden>
+    <div class="card">
+      <div class="mhead"><h2>Draw a character or background</h2></div>
+      <div class="dgrid">
+        <div>
+          <div class="dwrap"><canvas id="dCan" width="600" height="450" aria-label="Drawing paper. Draw with your finger."></canvas></div>
+          <div class="row">
+            <button class="btn" data-tool="pen" aria-pressed="true">✏️ Pen</button>
+            <button class="btn" data-tool="fill" aria-pressed="false">🪣 Fill</button>
+            <button class="btn" data-tool="eraser" aria-pressed="false">🧽 Eraser</button>
+            <label class="ctl">Size <input type="range" id="dSize" min="3" max="40" value="10"></label>
+            <button class="btn" id="dUndo">Undo</button>
+            <button class="btn" id="dClear">Clear</button>
+          </div>
+          <div class="swatches" id="dColors"></div>
+        </div>
+        <div>
+          <p class="hint" style="margin-top:0">The white paper is see-through in your story, so only what you draw shows.</p>
+          <label class="field">Name it <input type="text" id="dName" placeholder="like: dragon" autocapitalize="off" autocorrect="off" maxlength="20"></label>
+          <button class="btn go" id="dSave">Save drawing</button>
+          <div class="err" id="dErr"></div>
+          <p class="ok" id="dOk"></p>
+          <h2 style="margin-top:18px">Your drawings and pictures</h2>
+          <p class="hint" style="margin-top:0">Tap one to change it.</p>
+          <div class="dlist" id="dList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="voices" hidden>
+    <div class="card">
+      <div class="mhead"><h2>Record voices</h2></div>
+      <p class="hint" style="margin-top:0">Record a line for a character or the narrator, up to 20 seconds. Then use its name in your story.</p>
+      <div class="row">
+        <button class="btn go" id="vRec" aria-pressed="false">🎙️ Record</button>
+        <span id="vTime" class="hint" aria-live="polite"></span>
+      </div>
+      <div id="vTake" hidden>
+        <audio id="vTakeAudio" controls></audio>
+        <label class="field">Name it <input type="text" id="vName" placeholder="like: fox hello" autocapitalize="off" autocorrect="off" maxlength="24"></label>
+        <div class="row"><button class="btn go" id="vSave">Save recording</button><button class="btn" id="vRetry">Try again</button></div>
+      </div>
+      <div class="err" id="vErr"></div>
+      <p class="ok" id="vOk"></p>
+      <h2 style="margin-top:18px">Your recordings</h2>
+      <div class="vlist" id="vList"></div>
+      <p class="hint">Use one: <code>say("Fox", "Hello!", "fox hello");</code> or the "says ... with voice" block. Recordings stay on this iPad, and go in your downloaded story file.</p>
+    </div>
+  </section>
+
+  <section id="music" hidden>
+    <div class="card">
+      <div class="mhead">
+        <h2>Make a soundtrack</h2>
+        <button class="btn go" id="mPlay">Play</button>
+        <label class="ctl">Speed <input type="range" id="tempo" min="60" max="180" step="5"> <output id="tempoOut">128</output></label>
+        <label class="ctl">Melody <select id="voice"><option value="bell">Bell</option><option value="chip">Video game</option><option value="soft">Soft</option></select></label>
+        <button class="btn" id="mStarter">Starter beat</button>
+        <button class="btn" id="mClear">Clear</button>
+      </div>
+      <p class="hint">Tap squares to turn sounds on. It plays softly while your story is read. Turn it off with game.music = false;</p>
+      <div class="scroll"><div class="grid" id="grid"></div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } }
+};
+const readJSON = (k, d) => { try { return JSON.parse(store.get(k)) || d; } catch(e){ return d; } };
+const KEYP0 = 'sgs-';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const EXAMPLE = `// ===== MY STORY =====
+// Write your story in scenes. Tap "Run my code", then Play!
+
+game.name = "My Story";
+
+// Characters: character(name, look). A look can be an emoji,
+// a drawing from the Draw tab, or a picture you uploaded.
+character("Fox", "🦊");
+
+scene("start", function() {
+  background("forest");
+  show("Fox", "left");
+  narrate("Once upon a time, Fox found a mysterious map.");
+  say("Fox", "Where does this map go?");
+  choice("Find out", "next");
+});
+
+scene("next", function() {
+  background("castle");
+  show("Fox", "center");
+  jump("Fox");
+  say("Fox", "A castle! What should I do now?");
+  theEnd("To be continued...");
+});
+`;
+const EXAMPLE_CODE = EXAMPLE;
+
+// ---------- Story data ----------
+let images = readJSON(KEYP0 + 'images', {});
+let best = {};
+let game, chars, scenes, sceneOrder, values, items;
+function freshGame(){
+  game = { name: 'My Story', music: true, textSpeed: 'normal' };
+  chars = {}; scenes = {}; sceneOrder = [];
+}
+const PLACES = { 'far left': 10, left: 25, center: 50, middle: 50, right: 75, 'far right': 90, offstage: -20, 'off left': -20, 'off right': 120 };
+const PRESETS = {
+  forest: { sky: ['#bde3ff', '#e8f7ff'], ground: '#4caf50', deco: ['🌲', '🌳', '🌲', '🍄'] },
+  beach: { sky: ['#7fd4ff', '#fff3c4'], ground: '#f6d68a', deco: ['🌴', '🐚', '🌊'] },
+  ocean: { sky: ['#1e6fb8', '#7fd4ff'], ground: '#0f4c81', deco: ['🐠', '🫧', '🐟', '🪸'] },
+  city: { sky: ['#ffd3a5', '#fef6e4'], ground: '#7a8196', deco: ['🏢', '🏠', '🏬', '🌆'] },
+  space: { sky: ['#0b1026', '#2a1b5c'], ground: '#4a4f63', deco: ['⭐', '🪐', '✨', '🌙'] },
+  castle: { sky: ['#c7b8ff', '#f4ecff'], ground: '#8d8a9e', deco: ['🏰', '🚩', '🌳'] },
+  night: { sky: ['#0d1b3e', '#2c3e6b'], ground: '#1f3b2c', deco: ['🌙', '⭐', '🌲', '⭐'] },
+  snow: { sky: ['#dfeeff', '#ffffff'], ground: '#f4f8ff', deco: ['❄️', '⛄', '🌲'] },
+  desert: { sky: ['#ffcf8a', '#fff1d6'], ground: '#e7b46a', deco: ['🌵', '🏜️', '🦂'] },
+  house: { sky: ['#fff1d6', '#ffe0b8'], ground: '#b07a4f', deco: ['🛋️', '🪴', '🖼️', '🕰️'] },
+  school: { sky: ['#e8f4ff', '#ffffff'], ground: '#c9a27a', deco: ['📚', '✏️', '🍎', '🧑‍🏫'] },
+  jungle: { sky: ['#9be7a8', '#e9ffe9'], ground: '#2e7d32', deco: ['🌴', '🦜', '🌿', '🐒'] }
+};
+
+// ---------- Building a scene: the scene's code makes a list of steps ----------
+window.__loops = 100000;
+let steps = null, pendingChoices = [], building = false;
+function addStep(type, a){ if (!steps) throw new Error(`"${type}" only works inside a scene, like scene("start", function() { ... });`); steps.push(Object.assign({ type }, a)); }
+function needChar(name){ name = String(name); if (!chars[name]) throw new Error(`There's no character called "${name}". Make it first with character("${name}", "🙂");`); return name; }
+function where(p, fallback){
+  if (p == null || p === '') return fallback;
+  if (typeof p === 'number') return Math.max(-30, Math.min(130, p));
+  const k = String(p).toLowerCase().trim();
+  if (k in PLACES) return PLACES[k];
+  const n = Number(k); if (!isNaN(n)) return n;
+  throw new Error(`"${p}" isn't a place. Use "left", "center", "right", "far left", "far right", or a number from 0 to 100.`);
+}
+const api = {
+  character(name, look){ name = String(name); chars[name] = { look: look ?? '🙂' }; },
+  scene(name, fn){ name = String(name); if (typeof fn !== 'function') throw new Error('scene needs a name and a function, like scene("start", function() { ... });'); if (!scenes[name]) sceneOrder.push(name); scenes[name] = fn; },
+  background(look){ addStep('bg', { look }); },
+  show(name, at, y){ addStep('show', { name: needChar(name), x: where(at, 50), y: y == null ? null : Number(y) }); },
+  hide(name){ addStep('hide', { name: needChar(name) }); },
+  walkTo(name, at, speed){ addStep('walk', { name: needChar(name), x: where(at, 50), speed: String(speed || 'normal') }); },
+  jump(name){ addStep('anim', { name: needChar(name), kind: 'jump' }); },
+  spin(name){ addStep('anim', { name: needChar(name), kind: 'spin' }); },
+  shake(name){ addStep('anim', { name: needChar(name), kind: 'shake' }); },
+  grow(name){ addStep('anim', { name: needChar(name), kind: 'grow' }); },
+  shrink(name){ addStep('anim', { name: needChar(name), kind: 'shrink' }); },
+  flip(name){ addStep('anim', { name: needChar(name), kind: 'flip' }); },
+  fadeOut(name){ addStep('anim', { name: needChar(name), kind: 'fadeOut' }); },
+  fadeIn(name){ addStep('anim', { name: needChar(name), kind: 'fadeIn' }); },
+  setLook(name, look){ addStep('look', { name: needChar(name), look }); },
+  say(name, text, recording){ addStep('say', { name: needChar(name), text: String(text ?? ''), rec: recording }); },
+  think(name, text){ addStep('think', { name: needChar(name), text: String(text ?? '') }); },
+  narrate(text, recording){ addStep('narrate', { text: String(text ?? ''), rec: recording }); },
+  wait(secs){ addStep('wait', { secs: Math.max(0, Math.min(10, Number(secs) || 1)) }); },
+  playSound(name){ addStep('sound', { name }); },
+  playVoice(name){ addStep('voice', { rec: name }); },
+  ask(question, valueName){ addStep('ask', { text: String(question ?? ''), key: String(valueName || 'answer') }); },
+  choice(text, sceneName){ if (!steps) throw new Error('choice only works inside a scene.'); pendingChoices.push({ text: String(text ?? ''), to: String(sceneName ?? '') }); },
+  goTo(sceneName){ addStep('goto', { to: String(sceneName) }); },
+  theEnd(text){ addStep('end', { text: text == null ? 'The End' : String(text) }); },
+  // values and items change right away, while the scene is being set up
+  setValue(name, v){ values[String(name)] = v; },
+  changeValue(name, n){ const k = String(name); values[k] = (Number(values[k]) || 0) + (Number(n) || 0); },
+  getValue(name){ return values[String(name)] ?? 0; },
+  addItem(name){ name = String(name); if (!items.includes(name)) items.push(name); },
+  removeItem(name){ items = items.filter(i => i !== String(name)); },
+  hasItem(name){ return items.includes(String(name)); },
+  say_: null,
+  randomChance(p){ return Math.random() * 100 < p; },
+  randomNumber(a, b){ a = Math.ceil(a); b = Math.floor(b); return a + Math.floor(Math.random() * (b - a + 1)); },
+  // reward powers
+  sparkle(name){ if (!powerOk('sparkle')) return; addStep('anim', { name: needChar(name), kind: 'sparkle' }); },
+  weather(kind){ if (!powerOk('weather')) return; addStep('weather', { kind: String(kind || 'none').toLowerCase() }); },
+  zoom(name){ if (!powerOk('zoom')) return; addStep('zoom', { name: name == null || name === '' ? null : needChar(name) }); },
+  dance(name){ if (!powerOk('master')) return; addStep('anim', { name: needChar(name), kind: 'dance' }); }
+};
+delete api.say_;
+function buildScene(name){
+  window.__loops = 100000; steps = []; pendingChoices = [];
+  try { scenes[name](); } finally { const s = steps, c = pendingChoices; steps = null; pendingChoices = []; buildScene.last = { steps: s, choices: c }; }
+  return buildScene.last;
+}
+function friendly(e){
+  const m = e && e.message ? e.message : String(e);
+  let hint = "Check your spelling, quotes, commas and ( ) { } pairs.";
+  if (/There's no character|isn't a place|only works inside|scene needs|isn't a scene/.test(m)) hint = '';
+  else if (/is not defined|Can't find variable/i.test(m)) hint = "A word isn't a command the story knows. Check the spelling and capital letters (like walkTo, not walkto).";
+  else if (/Unexpected end|missing \)|missing }|Unexpected EOF/i.test(m)) hint = "Something got opened but not closed. Every ( needs a ) and every { needs a }.";
+  else if (/string|quote|Unterminated|Unexpected identifier/i.test(m)) hint = "Words need quotes on both sides, and things in a list need commas between them.";
+  return `Oops! ${hint ? hint + ' ' : ''}(Computer says: ${m})`;
+}
+function showErr(e){ $('err').textContent = friendly(e); $('err').classList.add('show'); }
+function runCode(){
+  const src = currentSource();
+  lastRunSrc = src; if ($('runPrompt')) $('runPrompt').hidden = true;
+  freshGame(); values = {}; items = [];
+  let okRun = true;
+  try {
+    const names = Object.keys(api);
+    new Function('game', ...names, src)(game, ...names.map(n => api[n]));
+    $('err').classList.remove('show');
+  } catch(e){ showErr(e); okRun = false; }
+  if (okRun){
+    // check every scene once, so mistakes show up now instead of in the middle of the story
+    const problems = [];
+    sceneOrder.forEach(n => {
+      values = {}; items = [];
+      try { const b = buildScene(n); b.choices.forEach(c => { if (!scenes[c.to]) problems.push(`The choice "${c.text}" in scene "${n}" goes to "${c.to}", but there's no scene with that name.`); });
+        b.steps.forEach(s => { if (s.type === 'goto' && !scenes[s.to]) problems.push(`Scene "${n}" goes to "${s.to}", but there's no scene with that name.`); }); }
+      catch(e){ problems.push(`In scene "${n}": ${e.message}`); }
+    });
+    if (problems.length){ $('err').textContent = 'Oops! ' + problems[0]; $('err').classList.add('show'); }
+    $('ok').textContent = `Code ran! ${sceneOrder.length} scene${sceneOrder.length === 1 ? '' : 's'}, ${Object.keys(chars).length} character${Object.keys(chars).length === 1 ? '' : 's'}.`;
+  } else $('ok').textContent = '';
+  document.title = game.name || 'Story Studio';
+  if (typeof showRankBadge === 'function' && typeof QUESTS !== 'undefined') showRankBadge(); else $('gameName').textContent = game.name;
+  musicOn = game.music !== false && $('musicToggle').getAttribute('aria-pressed') === 'true';
+  toTitle();
+  if (typeof renderChecklist === 'function') renderChecklist();
+  if (typeof queueQuestCheck === 'function') queueQuestCheck();
+  return okRun;
+}
+
+// ---------- Recorded voices (saved in the iPad's storage) ----------
+const VOICES = { db: null, list: {} };
+let voiceData = {};
+function voicesDB(){
+  if (VOICES.db) return Promise.resolve(VOICES.db);
+  return new Promise((res, rej) => { const r = indexedDB.open('story-voices', 1); r.onupgradeneeded = () => r.result.createObjectStore('clips'); r.onsuccess = () => { VOICES.db = r.result; res(r.result); }; r.onerror = () => rej(r.error); });
+}
+async function voicePut(name, blob){ const db = await voicesDB(); return new Promise(res => { const t = db.transaction('clips', 'readwrite'); t.objectStore('clips').put(blob, name); t.oncomplete = () => res(true); t.onerror = () => res(false); }); }
+async function voiceDel(name){ const db = await voicesDB(); return new Promise(res => { const t = db.transaction('clips', 'readwrite'); t.objectStore('clips').delete(name); t.oncomplete = () => res(true); }); }
+async function voiceAll(){
+  const db = await voicesDB();
+  return new Promise(res => { const out = {}; const t = db.transaction('clips'); const st = t.objectStore('clips'); const r = st.openCursor(); r.onsuccess = () => { const c = r.result; if (c){ out[c.key] = c.value; c.continue(); } else res(out); }; r.onerror = () => res(out); });
+}
+async function loadVoices(){ try { VOICES.list = await voiceAll(); } catch(e){ VOICES.list = {}; } if (typeof renderVoices === 'function') renderVoices(); try { voiceData = await voicesAsData(); } catch(e){} }
+let voiceAudio = null;
+function playClip(name){
+  return new Promise(res => {
+    const blob = VOICES.list[String(name ?? '').toLowerCase().trim()];
+    if (!blob){ if (name) toast(`No recording called "${name}". Record it on the Voices tab.`); res(); return; }
+    try { if (voiceAudio) voiceAudio.pause(); } catch(_){}
+    const url = URL.createObjectURL(blob), a = new Audio(url); voiceAudio = a;
+    a.onended = () => { URL.revokeObjectURL(url); res(); }; a.onerror = () => res();
+    a.play().catch(() => res());
+  });
+}
+
+// ---------- The story player ----------
+const stageEl = $('stage'), actorsEl = $('actors'), bgEl = $('bg'), decoEl = $('deco'), textEl = $('textbox'), choicesEl = $('choices');
+let mode = 'title', runId = 0, actors = {}, waitTap = null, curScene = '', visited = [];
+const imgCache = {};
+function pictureFor(look){ const k = String(look ?? '').trim().toLowerCase(); return images[k] || null; }
+function isColor(v){ v = String(v ?? '').trim(); if (!v || pictureFor(v)) return false; if (/^#|^rgb|^hsl|gradient/.test(v)) return true; return /^[a-z]+$/i.test(v) && !!(window.CSS && CSS.supports && CSS.supports('color', v)); }
+function lookHTML(look){
+  const pic = pictureFor(look);
+  if (pic) return `<img src="${pic}" alt="">`;
+  if (isColor(look)) return `<span class="blob" style="background:${esc(look)}"></span>`;
+  return `<span class="emo">${esc(String(look ?? ''))}</span>`;
+}
+function fill(text){ return String(text).replace(/\{([^{}]+)\}/g, (m, k) => { k = k.trim(); if (k in values) return String(values[k]); return m; }); }
+function toast(t){ const el = $('stoast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 3200); }
+function setBackground(look){
+  decoEl.innerHTML = ''; bgEl.style.backgroundImage = ''; bgEl.style.background = '';
+  const k = String(look ?? '').toLowerCase().trim(), pre = PRESETS[k], pic = pictureFor(look);
+  if (pre){
+    bgEl.style.background = `linear-gradient(${pre.sky[0]}, ${pre.sky[1]} 72%, ${pre.ground} 72%)`;
+    pre.deco.forEach((d, i) => { const s = document.createElement('span'); s.textContent = d; s.style.left = (6 + i * (88 / Math.max(1, pre.deco.length - 1))) + '%'; s.style.bottom = (24 + (i % 2) * 6) + '%'; s.style.fontSize = (i % 2 ? 9 : 13) + 'cqh'; decoEl.appendChild(s); });
+  } else if (pic){ bgEl.style.background = `#000 url("${pic}") center/cover no-repeat`; }
+  else if (isColor(look)){ bgEl.style.background = String(look); }
+  else if (k){ bgEl.style.background = 'linear-gradient(#bde3ff, #fffdf4 72%, #e8d8b8 72%)'; const s = document.createElement('span'); s.textContent = String(look); s.style.left = '50%'; s.style.bottom = '30%'; s.style.fontSize = '40cqh'; s.style.opacity = '.85'; decoEl.appendChild(s); }
+  else bgEl.style.background = '#fffdf4';
+}
+function actorEl(name){
+  if (actors[name]) return actors[name];
+  const el = document.createElement('div'); el.className = 'actor';
+  el.innerHTML = `<div class="body">${lookHTML(chars[name].look)}</div><div class="bubble" hidden></div>`;
+  actorsEl.appendChild(el);
+  const a = actors[name] = { el, body: el.querySelector('.body'), bubble: el.querySelector('.bubble'), x: 50, y: 78, scale: 1, flip: false, shown: false, opacity: 1 };
+  return a;
+}
+function place(a){ a.el.style.left = a.x + '%'; a.el.style.top = a.y + '%'; a.body.style.transform = `scale(${a.flip ? -a.scale : a.scale}, ${a.scale})`; a.body.style.opacity = a.opacity; }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+async function anim(el, frames, ms){ if (reduced()) ms = Math.min(ms, 150); try { await el.animate(frames, { duration: ms, easing: 'ease-in-out' }).finished; } catch(_){ await sleep(ms); } }
+function tapWait(){ return new Promise(res => { waitTap = res; $('tapHint').hidden = false; }); }
+function typeOut(el, text, id){
+  return new Promise(res => {
+    const speed = { slow: 45, normal: 24, fast: 10 }[game.textSpeed] || 24;
+    el.textContent = ''; let i = 0;
+    if (reduced()){ el.textContent = text; res(); return; }
+    const t = setInterval(() => { if (id !== runId){ clearInterval(t); res(); return; } i += 1; el.textContent = text.slice(0, i); if (i >= text.length){ clearInterval(t); res(); } }, speed);
+    waitTap = () => { clearInterval(t); el.textContent = text; res(); };
+  });
+}
+async function runStep(s, id){
+  if (id !== runId) return;
+  const a = s.name ? actorEl(s.name) : null;
+  switch (s.type){
+    case 'bg': setBackground(s.look); await sleep(150); break;
+    case 'show': a.x = s.x; if (s.y != null) a.y = Math.max(10, Math.min(95, Number(s.y))); a.shown = true; a.el.hidden = false; a.opacity = 1; place(a); await anim(a.body, [{ opacity: 0, transform: a.body.style.transform + ' translateY(12%)' }, { opacity: 1, transform: a.body.style.transform }], 350); break;
+    case 'hide': await anim(a.body, [{ opacity: 1 }, { opacity: 0 }], 300); a.el.hidden = true; a.shown = false; break;
+    case 'walk': {
+      if (!a.shown){ a.shown = true; a.el.hidden = false; place(a); }
+      const from = a.x, to = s.x, dist = Math.abs(to - from), ms = Math.max(300, dist * ({ slow: 45, normal: 25, fast: 12 }[s.speed] || 25));
+      if (to < from !== a.flip && dist > 1){ /* face the way you walk if the look faces right */ }
+      a.el.animate([{ left: from + '%' }, { left: to + '%' }], { duration: reduced() ? 150 : ms, easing: 'ease-in-out' });
+      a.body.animate([{ translate: '0 0' }, { translate: '0 -6%' }, { translate: '0 0' }], { duration: 300, iterations: Math.max(1, Math.round(ms / 300)) });
+      await sleep(reduced() ? 150 : ms); a.x = to; place(a); break;
+    }
+    case 'anim': {
+      const b = a.body, base = () => b.style.transform;
+      if (!a.shown){ a.shown = true; a.el.hidden = false; place(a); }
+      if (s.kind === 'jump') await anim(b, [{ translate: '0 0' }, { translate: '0 -45%' }, { translate: '0 0' }], 600);
+      else if (s.kind === 'spin') await anim(b, [{ rotate: '0deg' }, { rotate: '360deg' }], 800);
+      else if (s.kind === 'shake') await anim(b, [{ translate: '0 0' }, { translate: '-8% 0' }, { translate: '8% 0' }, { translate: '-6% 0' }, { translate: '6% 0' }, { translate: '0 0' }], 500);
+      else if (s.kind === 'grow' || s.kind === 'shrink'){ const from = base(); a.scale = Math.max(.3, Math.min(3, a.scale * (s.kind === 'grow' ? 1.35 : 1 / 1.35))); place(a); await anim(b, [{ transform: from }, { transform: base() }], 400); }
+      else if (s.kind === 'flip'){ const from = base(); a.flip = !a.flip; place(a); await anim(b, [{ transform: from }, { transform: base() }], 300); }
+      else if (s.kind === 'fadeOut'){ a.opacity = 0; await anim(b, [{ opacity: 1 }, { opacity: 0 }], 500); place(a); }
+      else if (s.kind === 'fadeIn'){ a.opacity = 1; place(a); await anim(b, [{ opacity: 0 }, { opacity: 1 }], 500); }
+      else if (s.kind === 'sparkle'){ sparkleAt(a); await sleep(700); }
+      else if (s.kind === 'dance'){ await anim(b, [{ rotate: '0deg', translate: '0 0' }, { rotate: '-15deg', translate: '0 -15%' }, { rotate: '15deg', translate: '0 0' }, { rotate: '-15deg', translate: '0 -15%' }, { rotate: '0deg', translate: '0 0' }], 1100); }
+      break;
+    }
+    case 'look': a.body.innerHTML = lookHTML(s.look); break;
+    case 'say': case 'think': {
+      if (!a.shown){ a.shown = true; a.el.hidden = false; place(a); }
+      Object.values(actors).forEach(o => o.bubble.hidden = true);
+      a.bubble.hidden = false; a.bubble.className = 'bubble' + (s.type === 'think' ? ' think' : '') + (a.x > 62 ? ' lefty' : a.x < 38 ? ' righty' : '');
+      const clip = s.rec ? playClip(s.rec) : null;
+      await typeOut(a.bubble, fill(s.text), id); if (id !== runId) return;
+      await tapWait(); if (clip && voiceAudio) try { voiceAudio.pause(); } catch(_){}
+      a.bubble.hidden = true; break;
+    }
+    case 'narrate': {
+      textEl.hidden = false; const clip = s.rec ? playClip(s.rec) : null;
+      await typeOut($('textin'), fill(s.text), id); if (id !== runId) return;
+      await tapWait(); if (clip && voiceAudio) try { voiceAudio.pause(); } catch(_){}
+      textEl.hidden = true; break;
+    }
+    case 'wait': await sleep(s.secs * 1000); break;
+    case 'sound': sfx(s.name); break;
+    case 'voice': await playClip(s.rec); break;
+    case 'ask': {
+      const box = $('askbox'); $('askQ').textContent = fill(s.text); $('askIn').value = ''; box.hidden = false; setTimeout(() => $('askIn').focus(), 50);
+      const v = await new Promise(res => { $('askForm').onsubmit = e => { e.preventDefault(); const t = $('askIn').value.trim(); if (t) res(t); }; });
+      box.hidden = true; values[s.key] = v; break;
+    }
+    case 'weather': setWeather(s.kind); break;
+    case 'zoom': {
+      if (!s.name){ stageEl.style.setProperty('--zx', '50%'); stageEl.style.setProperty('--zy', '50%'); $('world').style.transform = 'scale(1)'; await sleep(500); break; }
+      const z = actors[s.name]; if (!z) break;
+      $('world').style.transformOrigin = `${z.x}% ${z.y - 15}%`; $('world').style.transform = 'scale(1.7)'; await sleep(700); break;
+    }
+    case 'goto': await goScene(s.to, id); return 'stop';
+    case 'end': await theEnd(s.text, id); return 'stop';
+  }
+}
+function setWeather(kind){
+  const w = $('weatherfx'); w.innerHTML = ''; w.className = '';
+  const sym = { rain: '💧', snow: '❄️', stars: '✨', leaves: '🍂', hearts: '💗' }[kind]; if (!sym || reduced()) return;
+  for (let i = 0; i < 26; i++){ const s = document.createElement('span'); s.textContent = sym; s.style.left = Math.random() * 100 + '%'; s.style.animationDelay = (-Math.random() * 4) + 's'; s.style.animationDuration = (kind === 'rain' ? 1.2 : 4) + Math.random() * 2 + 's'; w.appendChild(s); }
+  w.className = 'on';
+}
+function sparkleAt(a){ for (let i = 0; i < 10; i++){ const s = document.createElement('span'); s.className = 'spark'; s.textContent = '✨'; s.style.left = a.x + (Math.random() - .5) * 14 + '%'; s.style.top = a.y - 10 - Math.random() * 14 + '%'; actorsEl.appendChild(s); setTimeout(() => s.remove(), 900); } }
+function clearStage(){
+  actorsEl.innerHTML = ''; actors = {}; choicesEl.innerHTML = ''; choicesEl.hidden = true; textEl.hidden = true; $('askbox').hidden = true; $('endbox').hidden = true; $('tapHint').hidden = true;
+  $('world').style.transform = 'scale(1)'; setWeather('none');
+}
+async function goScene(name, id){
+  if (id !== runId) return;
+  if (!scenes[name]){ toast(`There's no scene called "${name}".`); return; }
+  curScene = name; visited.push(name);
+  let built;
+  try { built = buildScene(name); } catch(e){ showErr(e); toast('This scene has a bug. Check the Build tab.'); return; }
+  // characters stay on stage between scenes only if the new scene shows them again
+  Object.values(actors).forEach(a => { a.el.hidden = true; a.shown = false; });
+  choicesEl.innerHTML = ''; choicesEl.hidden = true; textEl.hidden = true; $('endbox').hidden = true; setWeather('none'); $('world').style.transform = 'scale(1)';
+  $('sceneLabel').textContent = name;
+  for (const s of built.steps){ const r = await runStep(s, id); if (id !== runId || r === 'stop') return; }
+  if (built.choices.length){
+    choicesEl.innerHTML = built.choices.map((c, i) => `<button class="btn go" data-i="${i}">${esc(fill(c.text))}</button>`).join('');
+    choicesEl.hidden = false;
+    choicesEl.onclick = e => { const i = e.target.dataset && e.target.dataset.i; if (i == null) return; audio(); sfx('pop'); goScene(built.choices[+i].to, id); };
+  } else {
+    choicesEl.innerHTML = `<p class="stuck">The story stops here. Add a choice, goTo, or theEnd to scene "${esc(name)}".</p>`; choicesEl.hidden = false;
+  }
+}
+async function theEnd(text, id){
+  if (id !== runId) return;
+  mode = 'ended'; prizeTune();
+  $('endText').textContent = fill(text); $('endbox').hidden = false;
+  const endings = readJSON(KEYP0 + 'endings', {}); const k = String(game.name); endings[k] = endings[k] || []; if (!endings[k].includes(text)){ endings[k].push(text); store.set(KEYP0 + 'endings', JSON.stringify(endings)); }
+  updateBestLine();
+}
+function updateBestLine(){ const e = readJSON(KEYP0 + 'endings', {})[String(game?.name)] || []; $('bestLine').textContent = e.length ? `Endings found: ${e.length}` : 'No endings found yet'; }
+function toTitle(){
+  runId++; mode = 'title'; clearStage(); stopMusic(); setBackground(sceneOrder.length ? '#2c3e6b' : '#fffdf4');
+  $('titlebox').hidden = false; $('titleText').textContent = game.name || 'My Story'; $('sceneLabel').textContent = '';
+  updateBestLine();
+}
+function startStory(){
+  audio(); runId++; const id = runId; mode = 'playing'; values = {}; items = []; visited = [];
+  $('titlebox').hidden = true; clearStage();
+  if (game.music !== false && musicOn) restartMusic();
+  if (!sceneOrder.length){ toast('Add a scene first, like scene("start", function() { ... });'); return; }
+  goScene(scenes.start ? 'start' : sceneOrder[0], id);
+}
+$('startBtn').onclick = startStory;
+$('againBtn').onclick = startStory;
+stageEl.addEventListener('pointerdown', e => {
+  if (e.target.closest('button, input, form')) return;
+  if (waitTap){ const f = waitTap; waitTap = null; $('tapHint').hidden = true; f(); }
+});
+addEventListener('keydown', e => {
+  if ($('play').hidden || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.getElementById('timeGate')) return;
+  if ((e.key === ' ' || e.key === 'Enter') && waitTap){ e.preventDefault(); const f = waitTap; waitTap = null; $('tapHint').hidden = true; f(); }
+});
+$('restart').onclick = () => toTitle();
+$('musicToggle').onclick = () => {
+  const on = $('musicToggle').getAttribute('aria-pressed') !== 'true';
+  $('musicToggle').setAttribute('aria-pressed', on); $('musicToggle').textContent = on ? 'Music: on' : 'Music: off';
+  musicOn = on && game.music !== false;
+  if (!musicOn) stopMusic(); else if (mode === 'playing') restartMusic();
+};
+function setBig(on){
+  document.body.classList.toggle('bigplay', on);
+  $('bigBtn').textContent = on ? 'Exit full screen' : 'Full screen'; $('bigBtn').setAttribute('aria-pressed', on);
+  if (on) scrollTo(0, 0);
+}
+$('bigBtn').onclick = () => setBig(!document.body.classList.contains('bigplay'));
+window.__story = { get mode(){ return mode; }, get scene(){ return curScene; }, tap(){ if (waitTap){ const f = waitTap; waitTap = null; f(); } }, get values(){ return values; } };
+// unused by Story Studio, kept so shared code works
+let pulse = 0;
+
+// ---------- Sound engine ----------
+let ac, master, noiseBuf;
+function audio(){
+  try {
+    if (!ac){
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = .6; master.connect(ac.destination);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return true;
+  } catch(e){ return false; }
+}
+function env(node, t, peak, dur){ const g = ac.createGain(); g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); node.connect(g); g.connect(master); }
+function osc(type, f, t, dur, peak, fEnd){ const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (fEnd) o.frequency.exponentialRampToValueAtTime(fEnd, t + dur); env(o, t, peak, dur); o.start(t); o.stop(t + dur + .03); }
+function noise(t, dur, peak, ftype, freq){ const s = ac.createBufferSource(); s.buffer = noiseBuf; const fl = ac.createBiquadFilter(); fl.type = ftype; fl.frequency.value = freq; s.connect(fl); env(fl, t, peak, dur); s.start(t); s.stop(t + dur + .03); }
+const SOUNDS = {
+  kick: t => osc('sine', 150, t, .35, 1, 40),
+  snare: t => { noise(t, .18, .5, 'highpass', 1200); osc('triangle', 190, t, .1, .3); },
+  hat: t => noise(t, .05, .3, 'highpass', 7000),
+  clap: t => [0, .012, .026].forEach(d => noise(t + d, .09, .45, 'bandpass', 1500)),
+  bass: (t, f) => osc('triangle', f || 130.8, t, .3, .6),
+  bell: (t, f) => { osc('triangle', f, t, .45, .3); osc('sine', f * 2, t, .25, .07); },
+  chip: (t, f) => osc('square', f, t, .18, .1),
+  soft: (t, f) => osc('sine', f, t, .55, .35),
+  pop: t => osc('sine', 420 + Math.random() * 160, t, .09, .3, 900),
+  fanfare: t => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => osc('square', f, t + i * .11, i === 5 ? .5 : .14, .09)),
+  jump: t => osc('square', 300, t, .12, .07, 620),
+  crash: t => { noise(t, .4, .6, 'lowpass', 900); osc('sawtooth', 220, t, .3, .12, 50); },
+  coin: t => { osc('square', 988, t, .08, .1); osc('square', 1319, t + .08, .3, .1); },
+  laser: t => osc('sawtooth', 1600, t, .22, .1, 180),
+  boing: t => osc('sine', 180, t, .35, .35, 620)
+};
+function sound(name, t, f){ const fn = SOUNDS[String(name).toLowerCase()]; if (fn && audio()) fn(t ?? ac.currentTime, f); }
+function sfx(name){ if (!name || name === 'none') return; if (String(name).toLowerCase() === 'fanfare' && typeof unlocked === 'function' && !unlocked('master')){ lockedNote('master'); name = 'coin'; } sound(name); }
+function prizeTune(){ if (!audio()) return; [523, 659, 784, 1047].forEach((f, i) => sound('bell', ac.currentTime + i * .1, f)); }
+
+// ---------- Soundtrack grid ----------
+const STEPS = 16;
+const ROWS = [
+  { n: 'A', k: 'mel', f: 880 }, { n: 'G', k: 'mel', f: 784 }, { n: 'E', k: 'mel', f: 659.3 },
+  { n: 'D', k: 'mel', f: 587.3 }, { n: 'C', k: 'mel', f: 523.3 },
+  { n: 'Bass', k: 'bass', f: 130.8 },
+  { n: 'Clap', k: 'clap' }, { n: 'Snare', k: 'snare' }, { n: 'Hat', k: 'hat' }, { n: 'Kick', k: 'kick' }
+];
+const emptyGrid = () => ROWS.map(() => Array(STEPS).fill(0));
+const STARTER = (() => {
+  const g = emptyGrid(), on = (row, steps) => steps.forEach(s => g[row][s] = 1);
+  on(9, [0, 8]); on(8, [4, 12]);
+  on(5, [0, 6, 8, 14]); on(4, [0]); on(2, [3]); on(1, [6]); on(0, [8]); on(1, [10]); on(2, [12]); on(3, [14]);
+  return g;
+})();
+let music = readJSON('sgs-music', null);
+if (!music || !Array.isArray(music.grid) || music.grid.length !== ROWS.length) music = { tempo: 92, voice: 'soft', grid: STARTER.map(r => r.slice()) };
+const saveMusic = () => store.set('sgs-music', JSON.stringify(music));
+let musicOn = true;
+function playRow(i, t){
+  const r = ROWS[i];
+  if (r.k === 'mel') sound(music.voice, t, r.f); else if (r.k === 'bass') sound('bass', t, r.f); else sound(r.k, t);
+}
+function renderGrid(){
+  let h = '<div></div>' + Array.from({ length: STEPS }, (_, c) => `<div class="num" data-c="${c}">${c + 1}</div>`).join('');
+  ROWS.forEach((r, i) => {
+    if (i === 5 || i === 6) h += '<div class="gap"></div>';
+    const grp = r.k === 'mel' ? 'mel' : r.k === 'bass' ? 'bass' : 'drum';
+    h += `<div class="lab">${r.n}</div>` + music.grid[i].map((v, c) =>
+      `<button class="cell ${grp}${Math.floor(c / 4) % 2 ? ' alt' : ''}" data-r="${i}" data-c="${c}" aria-pressed="${!!v}" aria-label="${r.n}, beat ${c + 1}"></button>`).join('');
+  });
+  $('grid').innerHTML = h;
+}
+let playing = false, stepN = 0, nextT = 0, seqTimer, shown = -1;
+function markStep(s){
+  if (shown >= 0) document.querySelectorAll(`#grid [data-c="${shown}"]`).forEach(el => el.classList.remove('now'));
+  shown = s;
+  if (s >= 0) document.querySelectorAll(`#grid [data-c="${s}"]`).forEach(el => el.classList.add('now'));
+}
+function schedule(){
+  const dt = 60 / music.tempo / 4;
+  while (nextT < ac.currentTime + .12){
+    const s = stepN, kick = music.grid[9][s];
+    music.grid.forEach((row, i) => { if (row[s]) playRow(i, nextT); });
+    setTimeout(() => { if (playing){ markStep(s); if (kick) pulse = 1; } }, Math.max(0, (nextT - ac.currentTime) * 1000));
+    nextT += dt; stepN = (stepN + 1) % STEPS;
+  }
+}
+function syncMusicUI(){ $('mPlay').textContent = playing ? 'Stop' : 'Play'; }
+function startMusic(){ if (playing || !audio()) return; playing = true; stepN = 0; nextT = ac.currentTime + .05; seqTimer = setInterval(schedule, 25); syncMusicUI(); }
+function stopMusic(){ playing = false; clearInterval(seqTimer); markStep(-1); syncMusicUI(); }
+function restartMusic(){ stopMusic(); startMusic(); }
+$('mPlay').onclick = () => playing ? stopMusic() : startMusic();
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('.cell'); if (!b) return;
+  const r = +b.dataset.r, c = +b.dataset.c, on = music.grid[r][c] = music.grid[r][c] ? 0 : 1;
+  b.setAttribute('aria-pressed', !!on);
+  if (on && !playing && audio()) playRow(r, ac.currentTime);
+  saveMusic();
+});
+$('tempo').value = music.tempo; $('tempoOut').textContent = music.tempo;
+$('tempo').oninput = () => { music.tempo = +$('tempo').value; $('tempoOut').textContent = music.tempo; saveMusic(); };
+$('voice').value = music.voice;
+$('voice').onchange = () => { music.voice = $('voice').value; saveMusic(); if (audio()) sound(music.voice, ac.currentTime, 659.3); };
+function twice(btn, label, fn){
+  if (btn.dataset.sure){ delete btn.dataset.sure; btn.textContent = label; fn(); return; }
+  btn.dataset.sure = 1; btn.textContent = 'Tap again to be sure';
+  setTimeout(() => { delete btn.dataset.sure; btn.textContent = label; }, 3000);
+}
+$('mClear').onclick = () => twice($('mClear'), 'Clear', () => { music.grid = emptyGrid(); saveMusic(); renderGrid(); });
+$('mStarter').onclick = () => twice($('mStarter'), 'Starter beat', () => { music.grid = STARTER.map(r => r.slice()); saveMusic(); renderGrid(); });
+
+// ---------- Tabs and code buttons ----------
+function show(view){
+  ['play', 'build', 'draw', 'voices', 'music'].forEach(v => { $(v).hidden = v !== view; $('tab-' + v).setAttribute('aria-selected', v === view); });
+  if (view === 'draw' && window.__openPainter) window.__openPainter();
+  if (view !== 'play'){ setBig(false); if (voiceAudio) try { voiceAudio.pause(); } catch(_){} }
+}
+['play', 'build', 'draw', 'voices', 'music'].forEach(v => $('tab-' + v).onclick = () => show(v));
+$('run').onclick = () => { if (runCode()) setTimeout(() => show('play'), 500); };
+$('example').onclick = () => twice($('example'), 'Start over with example', () => { $('code').value = EXAMPLE_CODE; runCode(); });
+$('code').addEventListener('input', () => store.set('sgs-code', $('code').value));
+$('code').addEventListener('keydown', e => {
+  if (e.key === 'Tab'){ e.preventDefault(); const t = e.target, s = t.selectionStart; t.setRangeText('  ', s, t.selectionEnd, 'end'); }
+});
+
+// ---------- Pictures and background eraser ----------
+function renderPics(){
+  const keys = Object.keys(images);
+  $('pics').innerHTML = keys.length ? keys.map(k => `
+    <div class="pic"><img src="${images[k]}" alt=""><span>Use it as <code>"${esc(k)}"</code></span>
+    <span class="row" style="margin:0"><button class="btn" data-edit="${esc(k)}">Edit</button><button class="btn" data-del="${esc(k)}">Delete</button></span></div>`).join('') : '<p class="empty">No pictures yet.</p>';
+}
+function picErr(t){ $('picErr').textContent = t; $('picErr').classList.toggle('show', !!t); }
+const ec = $('ecan'), ex = ec.getContext('2d', { willReadFrequently: true });
+let edit = null;
+function loadIntoEditor(src, name){
+  const img = new Image();
+  img.onload = () => {
+    const max = 300, k = Math.min(1, max / Math.max(img.width, img.height));
+    ec.width = Math.max(1, Math.round(img.width * k)); ec.height = Math.max(1, Math.round(img.height * k));
+    ex.clearRect(0, 0, ec.width, ec.height); ex.drawImage(img, 0, 0, ec.width, ec.height);
+    edit = { orig: ex.getImageData(0, 0, ec.width, ec.height), undo: [] };
+    $('editor').hidden = false; picErr('');
+    if (name) $('picName').value = name;
+  };
+  img.onerror = () => picErr("That file didn't open as a picture. Try a PNG or JPG.");
+  img.src = src;
+}
+function loadFile(file){
+  if (!file || !/^image\//.test(file.type)) return picErr("That isn't a picture.");
+  const reader = new FileReader(); reader.onload = () => loadIntoEditor(reader.result); reader.readAsDataURL(file);
+}
+$('file').onchange = () => loadFile($('file').files[0]);
+const PASTE_TEXT = '…or press and hold here, then tap Paste';
+$('pasteBox').addEventListener('paste', e => {
+  e.preventDefault();
+  const it = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (it) loadFile(it.getAsFile()); else picErr('No picture found to paste. Copy a picture first.');
+  $('pasteBox').textContent = PASTE_TEXT;
+});
+$('pasteBox').addEventListener('input', () => { $('pasteBox').textContent = PASTE_TEXT; });
+function eraseFrom(seeds){
+  const W = ec.width, H = ec.height, id = ex.getImageData(0, 0, W, H), d = id.data;
+  const tol = +$('tol').value, t2 = tol * tol, seen = new Uint8Array(W * H);
+  edit.undo.push(ex.getImageData(0, 0, W, H)); if (edit.undo.length > 15) edit.undo.shift();
+  let erased = 0;
+  for (const s of seeds){
+    if (seen[s] || d[s * 4 + 3] === 0) continue;
+    const r0 = d[s * 4], g0 = d[s * 4 + 1], b0 = d[s * 4 + 2], stack = [s];
+    seen[s] = 1;
+    while (stack.length){
+      const p = stack.pop(), i = p * 4;
+      if (d[i + 3] !== 0){
+        const dr = d[i] - r0, dg = d[i + 1] - g0, db = d[i + 2] - b0;
+        if (dr * dr + dg * dg + db * db > t2) continue;
+        d[i + 3] = 0; erased++;
+      }
+      const x = p % W, y = (p - x) / W;
+      if (x > 0 && !seen[p - 1]){ seen[p - 1] = 1; stack.push(p - 1); }
+      if (x < W - 1 && !seen[p + 1]){ seen[p + 1] = 1; stack.push(p + 1); }
+      if (y > 0 && !seen[p - W]){ seen[p - W] = 1; stack.push(p - W); }
+      if (y < H - 1 && !seen[p + W]){ seen[p + W] = 1; stack.push(p + W); }
+    }
+  }
+  for (let p = 0; p < W * H; p++){
+    if (d[p * 4 + 3] !== 255) continue;
+    const x = p % W;
+    if ((x > 0 && d[(p - 1) * 4 + 3] === 0) || (x < W - 1 && d[(p + 1) * 4 + 3] === 0) ||
+        (p >= W && d[(p - W) * 4 + 3] === 0) || (p < W * (H - 1) && d[(p + W) * 4 + 3] === 0)) d[p * 4 + 3] = 170;
+  }
+  ex.putImageData(id, 0, 0);
+  if (!erased){ edit.undo.pop(); picErr('Nothing erased there. Try a stronger eraser.'); }
+  else if (erased > W * H * .92) picErr('That erased almost everything! Tap Undo and use a weaker eraser.');
+  else picErr('');
+}
+$('autoBg').onclick = () => {
+  if (!edit) return;
+  const W = ec.width, H = ec.height, seeds = [];
+  for (let x = 0; x < W; x++) seeds.push(x, (H - 1) * W + x);
+  for (let y = 0; y < H; y++) seeds.push(y * W, y * W + W - 1);
+  eraseFrom(seeds);
+};
+ec.addEventListener('click', e => {
+  if (!edit) return;
+  const r = ec.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left - ec.clientLeft) / ec.clientWidth * ec.width);
+  const y = Math.floor((e.clientY - r.top - ec.clientTop) / ec.clientHeight * ec.height);
+  if (x < 0 || y < 0 || x >= ec.width || y >= ec.height) return;
+  eraseFrom([y * ec.width + x]);
+});
+$('undoBg').onclick = () => { if (edit && edit.undo.length) ex.putImageData(edit.undo.pop(), 0, 0); picErr(''); };
+$('resetBg').onclick = () => { if (edit){ edit.undo.push(ex.getImageData(0, 0, ec.width, ec.height)); ex.putImageData(edit.orig, 0, 0); } };
+function trimmed(){
+  const W = ec.width, H = ec.height, d = ex.getImageData(0, 0, W, H).data;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 20){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return ec.toDataURL('image/png');
+  const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1;
+  c.getContext('2d').drawImage(ec, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
+  return c.toDataURL('image/png');
+}
+$('addPic').onclick = () => {
+  const name = $('picName').value.trim().toLowerCase();
+  if (!edit) return picErr('Choose a picture first.');
+  if (!name) return picErr('Give your picture a name.');
+  if (!/^[a-z0-9 _-]{2,20}$/.test(name)) return picErr('Use 2 to 20 letters, numbers and spaces.');
+  const updating = !!images[name];
+  images[name] = trimmed();
+  if (!store.set('sgs-images', JSON.stringify(images))) picErr('Picture added, but it will disappear on reload. The storage is full — delete an old picture.'); else picErr('');
+  $('file').value = ''; $('picName').value = ''; $('editor').hidden = true; edit = null;
+  renderPics(); if (window.renderDrawings) renderDrawings();
+  $('ok').textContent = updating ? `Updated "${name}".` : `Added "${name}". Try: character("Hero", "${name}");`;
+};
+$('pics').addEventListener('click', e => {
+  const ed = e.target.dataset && e.target.dataset.edit;
+  if (ed){ loadIntoEditor(images[ed], ed); $('editor').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const k = e.target.dataset && e.target.dataset.del; if (!k) return;
+  delete images[k]; store.set('sgs-images', JSON.stringify(images)); renderPics();
+});
+
+// ---------- Save and open game files ----------
+function saveMsg(ok, err){ $('saveOk').textContent = ok || ''; $('saveErr').textContent = err || ''; $('saveErr').classList.toggle('show', !!err); }
+$('saveGame').onclick = () => {
+  store.set('sgs-code', $('code').value);
+  const data = { app: 'story-game-studio', version: 1, savedAt: new Date().toISOString(), code: $('code').value, images, music, voices: voiceData, checklist: checksDone, blocks: savedBlocks(), mode: BK.mode };
+  const slug = (String(game.name || 'my-story').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-story');
+  const file = slug + '.json';
+  if (window.self !== window.top){ saveMsg('', "Downloads don't work in this preview. Open the game from your class link to download."); return; }
+  try {
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/octet-stream' });
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    saveMsg(`Saved "${file}". On an iPad, look in the Files app under Downloads.`);
+  } catch(e){ saveMsg('', "The download didn't work. Try again."); }
+};
+let pendingGame = null;
+$('openGame').onchange = () => {
+  const f = $('openGame').files[0]; if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let d; try { d = JSON.parse(reader.result); } catch(e){ d = null; }
+    $('openGame').value = '';
+    if (!d || d.app !== 'story-game-studio' || typeof d.code !== 'string'){
+      saveMsg('', d && /game-studio/.test(d.app || '') ? "That file is from a different game studio. Open it there instead." : "That isn't a Story Studio file. Pick a file you downloaded with \"Download my story\".");
+      return;
+    }
+    pendingGame = d; saveMsg(`Open "${f.name}"? It will replace the game you have now.`); $('confirmOpen').hidden = false;
+  };
+  reader.readAsText(f);
+};
+$('noOpen').onclick = () => { pendingGame = null; $('confirmOpen').hidden = true; saveMsg(); };
+$('yesOpen').onclick = () => {
+  const d = pendingGame; if (!d) return; pendingGame = null; $('confirmOpen').hidden = true;
+  $('code').value = d.code;
+  if (d.blocks){ store.set(KEYP + 'blocks', JSON.stringify(d.blocks)); if (BK.ws){ BK.ws.clear(); try { Blockly.serialization.workspaces.load(d.blocks, BK.ws); } catch(e){} } }
+  if (d.mode === 'blocks' || d.mode === 'code') setMode(d.mode);
+  if (BK.mode === 'blocks') ensureBlockly().then(ok => { if (ok) runCode(); });
+  if (d.images && typeof d.images === 'object') images = Object.assign({}, d.images);
+  if (d.music && Array.isArray(d.music.grid) && d.music.grid.length === ROWS.length){ stopMusic(); music = d.music; }
+  if (d.best && typeof d.best === 'object') best = Object.assign({}, best, d.best);
+  if (!store.set('sgs-images', JSON.stringify(images))) saveMsg('', 'Opened, but the pictures are too big to keep after a reload.');
+  saveMusic(); store.set('sgs-best', JSON.stringify(best));
+  $('tempo').value = music.tempo; $('tempoOut').textContent = music.tempo; $('voice').value = music.voice;
+  if (d.checklist && typeof d.checklist === 'object'){ checksDone = d.checklist; store.set(KEYP0 + 'checklist', JSON.stringify(checksDone)); }
+  renderPics(); renderGrid(); if (window.renderDrawings) renderDrawings();
+  restoreVoices(d.voices).then(() => { queueQuestCheck(); renderChecklist(); });
+  if (runCode()) saveMsg('Story opened!');
+};
+
+// ---------- Start ----------
+renderGrid(); renderPics();
+
+// ---------- Blocks mode (Blockly) ----------
+// Blocks turn into the exact same commands as typed code, then run through runCode().
+const KEYP = 'sgs-';
+const BK = { mode: store.get(KEYP + 'mode') || 'blocks', ws: null, loading: null, defined: false };
+const q = s => JSON.stringify(String(s ?? ''));
+const ORD = () => (window.javascript && window.javascript.Order) || { ATOMIC: 0, FUNCTION_CALL: 2, ADDITION: 6.2, NONE: 99 };
+const GEN = () => Blockly.JavaScript;
+const COLORS = [['🟥 red', '#ff3b30'], ['🟧 orange', '#ff9500'], ['🟨 gold', '#ffd23f'], ['🟩 green', '#34c759'], ['🌊 teal', '#2ec4b6'],
+  ['🩵 sky blue', '#5ec8ff'], ['🟦 blue', '#2f6bff'], ['🟪 purple', '#8f6bff'], ['🩷 pink', '#ff4f8b'], ['🟫 brown', '#8b5a2b'],
+  ['⬜ white', '#ffffff'], ['⬛ black', '#13213a'], ['🍑 peach', '#ffe9c7'], ['🌙 night', '#1b1440']];
+const SOUNDS_LIST = [['pop', 'pop'], ['🎺 fanfare (reward)', 'fanfare'], ['coin', 'coin'], ['laser', 'laser'], ['boing', 'boing'], ['kick drum', 'kick'], ['snare', 'snare'], ['clap', 'clap'], ['hi-hat', 'hat']];
+
+function loadScript(src){
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { s.remove(); rej(); }; document.head.appendChild(s); });
+}
+function ensureBlockly(){
+  if (BK.defined) return Promise.resolve(true);
+  if (!BK.loading){
+    BK.loading = (window.Blockly && window.Blockly.JavaScript ? Promise.resolve() :
+      loadScript('vendor/blockly-13.4.0.min.js').catch(() => loadScript('https://cdn.jsdelivr.net/npm/blockly@13.4.0/blockly.min.js')))
+      .then(() => { defineAllBlocks(); BK.defined = true; return true; })
+      .catch(() => false);
+  }
+  return BK.loading;
+}
+function def(type, json, gen, after){
+  Blockly.Blocks[type] = { init(){ this.jsonInit(json); if (after) after(this); } };
+  GEN().forBlock[type] = gen;
+}
+function defineAllBlocks(){
+  def('x_color', { message0: '%1', args0: [{ type: 'field_dropdown', name: 'C', options: COLORS }], output: 'String', colour: 0, tooltip: 'A color' },
+    b => [q(b.getFieldValue('C')), ORD().ATOMIC]);
+  def('x_say', { message0: 'say %1', args0: [{ type: 'input_value', name: 'V' }], previousStatement: null, nextStatement: null, colour: 330, tooltip: 'Show a message' },
+    b => `say(${GEN().valueToCode(b, 'V', ORD().NONE) || '""'});\n`);
+  def('x_sound', { message0: 'play sound %1', args0: [{ type: 'field_dropdown', name: 'S', options: SOUNDS_LIST }], previousStatement: null, nextStatement: null, colour: 330 },
+    b => `playSound(${q(b.getFieldValue('S'))});\n`);
+  def('x_between', { message0: '%1 is between %2 and %3', args0: [{ type: 'input_value', name: 'A', check: 'Number' }, { type: 'input_value', name: 'LO', check: 'Number' }, { type: 'input_value', name: 'HI', check: 'Number' }], inputsInline: true, output: 'Boolean', colour: 210, tooltip: 'True if the first number is from the low number up to the high number' },
+    b => { const v = n => GEN().valueToCode(b, n, ORD().RELATIONAL) || 0; return [`(${v('A')} >= ${v('LO')} && ${v('A')} <= ${v('HI')})`, ORD().LOGICAL_AND]; });
+  def('x_either', { message0: 'either %1 or %2 (pick one at random)', args0: [{ type: 'input_value', name: 'A' }, { type: 'input_value', name: 'B' }], inputsInline: true, output: null, colour: 210, tooltip: 'Picks one of the two, 50/50' },
+    b => [`(Math.random() < 0.5 ? ${GEN().valueToCode(b, 'A', ORD().CONDITIONAL) || 0} : ${GEN().valueToCode(b, 'B', ORD().CONDITIONAL) || 0})`, ORD().CONDITIONAL]);
+  def('x_chance', { message0: '%1 out of 100 chance', args0: [{ type: 'field_number', name: 'N', value: 10, min: 0, max: 100 }], output: 'Boolean', colour: 260, tooltip: 'True some of the time' },
+    b => [`randomChance(${Number(b.getFieldValue('N'))})`, ORD().FUNCTION_CALL]);
+  def('x_random', { message0: 'random number %1 to %2', args0: [{ type: 'field_number', name: 'A', value: 1 }, { type: 'field_number', name: 'B', value: 6 }], output: 'Number', colour: 260 },
+    b => [`randomNumber(${Number(b.getFieldValue('A'))}, ${Number(b.getFieldValue('B'))})`, ORD().FUNCTION_CALL]);
+  defineGameBlocks();
+}
+const SH = { text: t => ({ shadow: { type: 'text', fields: { TEXT: t } } }), num: n => ({ shadow: { type: 'math_number', fields: { NUM: n } } }), color: c => ({ shadow: { type: 'x_color', fields: { C: c } } }) };
+function chain(list){ for (let i = list.length - 2; i >= 0; i--) list[i].next = { block: list[i + 1] }; return list[0]; }
+
+function savedBlocks(){
+  if (BK.ws) return Blockly.serialization.workspaces.save(BK.ws);
+  return readJSON(KEYP + 'blocks', null) || STARTER_BLOCKS();
+}
+function blocksToCode(){
+  if (!BK.defined) return store.get(KEYP + 'gen') || EXAMPLE_FALLBACK;
+  let code;
+  if (BK.ws) code = GEN().workspaceToCode(BK.ws);
+  else {
+    const ws = new Blockly.Workspace();
+    try { Blockly.serialization.workspaces.load(savedBlocks(), ws); code = GEN().workspaceToCode(ws); }
+    catch(e){ console.warn('Blocks could not load:', e); code = store.get(KEYP + 'gen') || EXAMPLE_FALLBACK; }
+    finally { ws.dispose(); }
+  }
+  store.set(KEYP + 'gen', code);
+  return code;
+}
+function showBlocksUI(){
+  if (!BK.defined || $('blocksArea').hidden) return;
+  if (BK.ws){ Blockly.svgResize(BK.ws); return; }
+  const theme = Blockly.Theme.defineTheme('studio-' + KEYP, { base: Blockly.Themes.Classic, fontStyle: BLOCK_FONT,
+    componentStyles: { workspaceBackgroundColour: '#f6f9ff', toolboxBackgroundColour: '#13213a', toolboxForegroundColour: '#ffffff', flyoutBackgroundColour: '#e8eefb', flyoutOpacity: 1, scrollbarColour: '#9aa7c7' } });
+  const fromStarter = !readJSON(KEYP + 'blocks', null);
+  const initial = savedBlocks();
+  try { if (Blockly.Scrollbar) Blockly.Scrollbar.scrollbarThickness = matchMedia('(pointer: coarse)').matches ? 24 : 15; } catch(_){}
+  BK.ws = Blockly.inject('blocklyDiv', { toolbox: TOOLBOX, trashcan: true, sounds: false, media: 'vendor/media/', renderer: 'zelos', theme,
+    zoom: { controls: true, wheel: false, pinch: true, startScale: .9, maxScale: 1.6, minScale: .35 }, move: { scrollbars: true, drag: true, wheel: true } });
+  // Zoom and trash icons come from one small image; build it in so they never go missing
+  const SPRITES = 'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiIHN0YW5kYWxvbmU9Im5vIj8+CjxzdmcgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB2ZXJzaW9uPSIxLjEiIHdpZHRoPSI5NnB4IiBoZWlnaHQ9IjEyNHB4Ij4KICA8c3R5bGUgdHlwZT0idGV4dC9jc3MiPgojYmFja2dyb3VuZCB7CiAgZmlsbDogbm9uZTsKfQouYXJyb3dzIHsKICBmaWxsOiAjMDAwOwogIHN0cm9rZTogbm9uZTsKfQouc2VsZWN0ZWQ+LmFycm93cyB7CiAgZmlsbDogI2ZmZjsKfQouY2hlY2ttYXJrIHsKICBmaWxsOiAjMDAwOwogIGZvbnQtZmFtaWx5OiBzYW5zLXNlcmlmOwogIGZvbnQtc2l6ZTogMTBwdDsKICB0ZXh0LWFuY2hvcjogbWlkZGxlOwp9Ci50cmFzaCB7CiAgZmlsbDogIzg4ODsKfQouem9vbSB7CiAgZmlsbDogbm9uZTsKICBzdHJva2U6ICM4ODg7CiAgc3Ryb2tlLXdpZHRoOiAyOwogIHN0cm9rZS1saW5lY2FwOiByb3VuZDsKfQouem9vbT4uY2VudGVyIHsKICBmaWxsOiAjODg4OwogIHN0cm9rZS13aWR0aDogMDsKfQogIDwvc3R5bGU+CiAgPHJlY3QgaWQ9ImJhY2tncm91bmQiIHdpZHRoPSI5NiIgaGVpZ2h0PSIxMjQiIHg9IjAiIHk9IjAiIC8+CgogIDxnPgogICAgPHBhdGggY2xhc3M9ImFycm93cyIgZD0iTSAxMywxLjUgMTMsMTQuNSAxLjc0LDggeiIgLz4KICAgIDxwYXRoIGNsYXNzPSJhcnJvd3MiIGQ9Ik0gMTcuNSwzIDMwLjUsMyAyNCwxNC4yNiB6IiAvPgogICAgPHBhdGggY2xhc3M9ImFycm93cyIgZD0iTSAzNSwxLjUgMzUsMTQuNSA0Ni4yNiw4IHoiIC8+CiAgPC9nPgogIDxnIGNsYXNzPSJzZWxlY3RlZCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCwgMTYpIj4KICAgIDxwYXRoIGNsYXNzPSJhcnJvd3MiIGQ9Ik0gMTMsMS41IDEzLDE0LjUgMS43NCw4IHoiIC8+CiAgICA8cGF0aCBjbGFzcz0iYXJyb3dzIiBkPSJNIDE3LjUsMyAzMC41LDMgMjQsMTQuMjYgeiIgLz4KICAgIDxwYXRoIGNsYXNzPSJhcnJvd3MiIGQ9Ik0gMzUsMS41IDM1LDE0LjUgNDYuMjYsOCB6IiAvPgogIDwvZz4KCiAgPHRleHQgY2xhc3M9ImNoZWNrbWFyayIgeD0iNTUuNSIgeT0iMjgiPiYjMTAwMDM7PC90ZXh0PgoKICA8ZyBjbGFzcz0idHJhc2giPgogICAgPHBhdGggZD0iTSAyLDQxIHYgNiBoIDQyIHYgLTYgaCAtMTAuNSBsIC0zLC0zIGggLTE1IGwgLTMsMyB6IiAvPgogICAgPHJlY3Qgd2lkdGg9IjM2IiBoZWlnaHQ9IjIwIiB4PSI1IiB5PSI1MCIgLz4KICAgIDxyZWN0IHdpZHRoPSIzNiIgaGVpZ2h0PSI0MiIgeD0iNSIgeT0iNTAiIHJ4PSI0IiByeT0iNCIgLz4KICA8L2c+CgogIDxnIGNsYXNzPSJ6b29tIj4KICAgIDxjaXJjbGUgcj0iMTEuNSIgY3g9IjE2IiBjeT0iMTA4IiAvPgogICAgPGNpcmNsZSByPSI0LjMiIGN4PSIxNiIgY3k9IjEwOCIgY2xhc3M9ImNlbnRlciIgLz4KICAgIDxwYXRoIGQ9Im0gMjgsMTA4IGgzIiAvPgogICAgPHBhdGggZD0ibSAxLDEwOCBoMyIgLz4KICAgIDxwYXRoIGQ9Im0gMTYsMTIwIHYzIiAvPgogICAgPHBhdGggZD0ibSAxNiw5MyB2MyIgLz4KICA8L2c+CgogIDxnIGNsYXNzPSJ6b29tIj4KICAgIDxjaXJjbGUgcj0iMTUiIGN4PSI0OCIgY3k9IjEwOCIgLz4KICAgIDxwYXRoIGQ9Im0gNDgsMTAxLjYgdjEyLjgiIC8+CiAgICA8cGF0aCBkPSJtIDQxLjYsMTA4IGgxMi44IiAvPgogIDwvZz4KCiAgPGcgY2xhc3M9Inpvb20iPgogICAgPGNpcmNsZSByPSIxNSIgY3g9IjgwIiBjeT0iMTA4IiAvPgogICAgPHBhdGggZD0ibSA3My42LDEwOCBoMTIuOCIgLz4KICA8L2c+Cjwvc3ZnPgo=';
+  const fixIcons = () => document.querySelectorAll('#blocklyDiv image').forEach(im => {
+    const h = im.getAttribute('href') || im.getAttribute('xlink:href') || '';
+    if (/sprites\.svg$/.test(h)){ im.setAttribute('href', SPRITES); im.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', SPRITES); }
+  });
+  fixIcons(); setTimeout(fixIcons, 0);
+  try { Blockly.serialization.workspaces.load(initial, BK.ws); }
+  catch(e){ Blockly.serialization.workspaces.load(STARTER_BLOCKS(), BK.ws); }
+  
+  BK.ws.clearUndo();
+  BK.ws.addChangeListener(e => {
+    if (e.isUiEvent) return;
+    store.set(KEYP + 'blocks', JSON.stringify(Blockly.serialization.workspaces.save(BK.ws)));
+    if (!$('genCode').hidden) $('genCode').textContent = blocksToCode();
+  });
+}
+function setMode(m){
+  BK.mode = m; store.set(KEYP + 'mode', m);
+  $('modeBlocks').setAttribute('aria-pressed', m === 'blocks'); $('modeCode').setAttribute('aria-pressed', m === 'code');
+  $('codeArea').hidden = m !== 'code'; $('blocksArea').hidden = m !== 'blocks';
+  if ($('pickCard')) $('pickCard').hidden = m !== 'code';
+  if (m === 'blocks'){
+    $('blockMsg').textContent = BK.defined ? '' : 'Loading blocks…';
+    ensureBlockly().then(ok => {
+      if (!ok){ $('blockMsg').textContent = "Blocks couldn't load on this network. Use Code mode for now."; return; }
+      $('blockMsg').textContent = '';
+      showBlocksUI();
+    });
+  }
+}
+$('modeBlocks').onclick = () => setMode('blocks');
+$('modeCode').onclick = () => setMode('code');
+$('tab-build').addEventListener('click', () => setTimeout(showBlocksUI, 0));
+addEventListener('resize', () => { if (BK.ws && !$('blocksArea').hidden) Blockly.svgResize(BK.ws); });
+$('showGen').onclick = () => {
+  const pre = $('genCode'); pre.hidden = !pre.hidden;
+  $('showGen').textContent = pre.hidden ? 'Show my code' : 'Hide my code';
+  if (!pre.hidden) pre.textContent = blocksToCode();
+};
+$('toCode').onclick = () => twice($('toCode'), 'Turn my blocks into code', () => {
+  $('code').value = blocksToCode(); store.set(KEYP + 'code', $('code').value);
+  setMode('code'); runCode();
+  $('ok').textContent = 'Your blocks are now code! You can switch back to Blocks anytime; your blocks are saved.';
+});
+$('example').onclick = () => twice($('example'), 'Start over with example', () => {
+  if (BK.mode === 'blocks'){
+    store.set(KEYP + 'blocks', JSON.stringify(STARTER_BLOCKS()));
+    if (BK.ws){ BK.ws.clear(); Blockly.serialization.workspaces.load(STARTER_BLOCKS(), BK.ws);  BK.ws.scrollCenter(); }
+  } else $('code').value = EXAMPLE_FALLBACK;
+  runCode();
+});
+function currentSource(){
+  if (BK.mode === 'blocks') return blocksToCode();
+  const raw = $('code').value, src = raw.replace(/[“”„″]/g, '"').replace(/[‘’‚′]/g, "'");
+  if (src !== raw) $('code').value = src;
+  store.set(KEYP + 'code', src);
+  return src;
+}
+
+const EXAMPLE_FALLBACK = EXAMPLE_CODE;
+const BLOCK_FONT = { family: 'ui-monospace, Menlo, "SF Mono", Consolas, monospace', weight: '700', size: 12 };
+const PLACE_OPTS = [['left', 'left'], ['center', 'center'], ['right', 'right'], ['far left', 'far left'], ['far right', 'far right'], ['off the screen', 'offstage']];
+const BG_OPTS = Object.keys(PRESETS).map(k => [k, k]);
+const ACT_OPTS = [['jumps', 'jump'], ['spins', 'spin'], ['shakes', 'shake'], ['grows', 'grow'], ['shrinks', 'shrink'], ['turns around', 'flip'], ['fades away', 'fadeOut'], ['fades back', 'fadeIn']];
+const SPEED_OPTS = [['normal', 'normal'], ['slowly', 'slow'], ['quickly', 'fast']];
+const STORY_SOUNDS = [['pop', 'pop'], ['🎺 fanfare (reward)', 'fanfare'], ['coin', 'coin'], ['boing', 'boing'], ['laser', 'laser'], ['crash', 'crash'], ['jump', 'jump'], ['clap', 'clap'], ['kick drum', 'kick']];
+function defineGameBlocks(){
+  const S = { previousStatement: null, nextStatement: null };
+  const V = (b, n, d) => GEN().valueToCode(b, n, ORD().NONE) || d;
+  const st = (type, msg, args, colour, gen, tip, extra) => def(type, Object.assign({ message0: msg, args0: args, colour, tooltip: tip || '' }, S, extra || {}), gen);
+  const val = (type, msg, args, out, colour, gen, tip) => def(type, { message0: msg, args0: args, output: out, colour, tooltip: tip || '' }, gen);
+  const txt = (n, t) => ({ type: 'field_input', name: n, text: t });
+  const dd = (n, o) => ({ type: 'field_dropdown', name: n, options: o });
+  const any = n => ({ type: 'input_value', name: n });
+  const W = b => q(b.getFieldValue('N'));
+  GEN().INFINITE_LOOP_TRAP = 'if (--window.__loops < 0) throw new Error("A loop ran forever. Check your repeat and while blocks.");\n';
+  GEN().addReservedWords(Object.keys(api).join(',') + ',game');
+
+  // Story
+  st('s_name', 'story title %1', [txt('V', 'My Story')], 210, b => `game.name = ${q(b.getFieldValue('V'))};\n`);
+  st('s_character', 'make character %1 looking like %2', [txt('N', 'Fox'), txt('L', '🦊')], 210,
+    b => `character(${W(b)}, ${q(b.getFieldValue('L'))});\n`, 'A look can be an emoji, or the name of a drawing or picture');
+  def('s_scene', { message0: 'scene %1 %2 %3', args0: [txt('N', 'start'), { type: 'input_dummy' }, { type: 'input_statement', name: 'DO' }], colour: 120, tooltip: 'A page of your story. The story begins with the scene called "start".' },
+    b => `scene(${W(b)}, function() {\n${GEN().statementToCode(b, 'DO')}});\n`);
+  st('s_bg', 'background %1', [dd('V', BG_OPTS)], 120, b => `background(${q(b.getFieldValue('V'))});\n`);
+  st('s_bg_pic', 'background picture or color %1', [txt('V', 'gold')], 120, b => `background(${q(b.getFieldValue('V'))});\n`, 'The name of a drawing or picture, or a color');
+  st('s_text_speed', 'words appear %1', [dd('V', [['normal', 'normal'], ['slowly', 'slow'], ['quickly', 'fast']])], 210, b => `game.textSpeed = ${q(b.getFieldValue('V'))};\n`);
+  st('s_music', 'play music %1', [{ type: 'field_checkbox', name: 'V', checked: true }], 210, b => `game.music = ${b.getFieldValue('V') === 'TRUE'};\n`);
+  // Words
+  st('s_narrate', 'narrator says %1', [any('T')], 160, b => `narrate(${V(b, 'T', '""')});\n`, 'Words at the bottom of the screen. Tap to keep going.');
+  st('s_narrate_v', 'narrator says %1 with voice %2', [any('T'), txt('R', 'my voice')], 160, b => `narrate(${V(b, 'T', '""')}, ${q(b.getFieldValue('R'))});\n`, 'Record the voice on the Voices tab');
+  st('s_say', '%1 says %2', [txt('N', 'Fox'), any('T')], 160, b => `say(${W(b)}, ${V(b, 'T', '""')});\n`, 'A speech bubble');
+  st('s_say_v', '%1 says %2 with voice %3', [txt('N', 'Fox'), any('T'), txt('R', 'my voice')], 160, b => `say(${W(b)}, ${V(b, 'T', '""')}, ${q(b.getFieldValue('R'))});\n`, 'Record the voice on the Voices tab');
+  st('s_think', '%1 thinks %2', [txt('N', 'Fox'), any('T')], 160, b => `think(${W(b)}, ${V(b, 'T', '""')});\n`, 'A thought bubble');
+  st('s_ask', 'ask %1 and save the answer as %2', [any('T'), txt('K', 'name')], 160, b => `ask(${V(b, 'T', '""')}, ${q(b.getFieldValue('K'))});\n`, 'The reader types an answer. Show it in later words with {name}.');
+  // Actions
+  st('s_show', 'show %1 at %2', [txt('N', 'Fox'), dd('P', PLACE_OPTS)], 290, b => `show(${W(b)}, ${q(b.getFieldValue('P'))});\n`);
+  st('s_hide', 'hide %1', [txt('N', 'Fox')], 290, b => `hide(${W(b)});\n`);
+  st('s_walk', '%1 walks to %2 %3', [txt('N', 'Fox'), dd('P', PLACE_OPTS), dd('SP', SPEED_OPTS)], 290, b => `walkTo(${W(b)}, ${q(b.getFieldValue('P'))}, ${q(b.getFieldValue('SP'))});\n`);
+  st('s_act', '%1 %2', [txt('N', 'Fox'), dd('A', ACT_OPTS)], 290, b => `${b.getFieldValue('A')}(${W(b)});\n`);
+  st('s_look', '%1 changes look to %2', [txt('N', 'Fox'), txt('L', '😮')], 290, b => `setLook(${W(b)}, ${q(b.getFieldValue('L'))});\n`);
+  st('s_wait', 'wait %1 seconds', [{ type: 'field_number', name: 'V', value: 1, min: 0, max: 10 }], 290, b => `wait(${Number(b.getFieldValue('V'))});\n`);
+  st('s_sound', 'play sound %1', [dd('S', STORY_SOUNDS)], 290, b => `playSound(${q(b.getFieldValue('S'))});\n`);
+  st('s_voice', 'play voice %1', [txt('R', 'my voice')], 290, b => `playVoice(${q(b.getFieldValue('R'))});\n`, 'A recording from the Voices tab');
+  // Choices
+  st('s_choice', 'choice %1 goes to scene %2', [txt('T', 'Open the door'), txt('N', 'door')], 45, b => `choice(${q(b.getFieldValue('T'))}, ${W(b)});\n`, 'A button the reader taps. It shows when the scene is done.');
+  st('s_goto', 'go to scene %1', [txt('N', 'next')], 45, b => `goTo(${W(b)});\n`);
+  st('s_end', 'the end: %1', [txt('T', 'The End')], 45, b => `theEnd(${q(b.getFieldValue('T'))});\n`, 'An ending. Make more than one!');
+  // Values and items
+  st('s_set', 'set %1 to %2', [txt('N', 'friendship'), any('V')], 60, b => `setValue(${W(b)}, ${V(b, 'V', 0)});\n`, 'Show it in words with {friendship}');
+  st('s_change', 'change %1 by %2', [txt('N', 'friendship'), any('V')], 60, b => `changeValue(${W(b)}, ${V(b, 'V', 1)});\n`);
+  val('s_get', 'value of %1', [txt('N', 'friendship')], null, 60, b => [`getValue(${W(b)})`, ORD().FUNCTION_CALL]);
+  st('s_add_item', 'pick up %1', [txt('N', 'key')], 60, b => `addItem(${W(b)});\n`);
+  st('s_remove_item', 'drop %1', [txt('N', 'key')], 60, b => `removeItem(${W(b)});\n`);
+  val('s_has_item', 'has %1', [txt('N', 'key')], 'Boolean', 60, b => [`hasItem(${W(b)})`, ORD().FUNCTION_CALL]);
+  // Rewards
+  st('s_sparkle', '%1 sparkles', [txt('N', 'Fox')], 50, b => `sparkle(${W(b)});\n`, 'Reward: finish 3 Builder quests');
+  st('s_weather', 'weather %1', [dd('V', [['rain', 'rain'], ['snow', 'snow'], ['stars', 'stars'], ['leaves', 'leaves'], ['hearts', 'hearts'], ['none', 'none']])], 50, b => `weather(${q(b.getFieldValue('V'))});\n`, 'Reward: finish 5 Builder quests');
+  st('s_zoom', 'camera zooms in on %1', [txt('N', 'Fox')], 50, b => `zoom(${W(b)});\n`, 'Reward: finish 7 Builder quests');
+  st('s_zoom_out', 'camera zooms out', [], 50, () => 'zoom();\n', 'Reward: finish 7 Builder quests');
+  st('s_dance', '%1 dances', [txt('N', 'Fox')], 50, b => `dance(${W(b)});\n`, 'Reward: finish every Builder quest');
+}
+const tx = t => ({ shadow: { type: 'text', fields: { TEXT: t } } });
+const TOOLBOX = { kind: 'categoryToolbox', contents: [
+  { kind: 'category', name: 'Story', colour: '210', contents: [
+    { kind: 'block', type: 's_name' }, { kind: 'block', type: 's_character' }, { kind: 'block', type: 's_text_speed' }, { kind: 'block', type: 's_music' }] },
+  { kind: 'category', name: 'Scenes', colour: '120', contents: [
+    { kind: 'block', type: 's_scene' }, { kind: 'block', type: 's_bg' }, { kind: 'block', type: 's_bg_pic' }] },
+  { kind: 'category', name: 'Words', colour: '160', contents: [
+    { kind: 'block', type: 's_narrate', inputs: { T: tx('Once upon a time...') } }, { kind: 'block', type: 's_say', inputs: { T: tx('Hello!') } },
+    { kind: 'block', type: 's_think', inputs: { T: tx('Hmm...') } }, { kind: 'block', type: 's_ask', inputs: { T: tx('What is your name?') } },
+    { kind: 'label', text: 'With a recorded voice' },
+    { kind: 'block', type: 's_narrate_v', inputs: { T: tx('Once upon a time...') } }, { kind: 'block', type: 's_say_v', inputs: { T: tx('Hello!') } },
+    { kind: 'label', text: 'Stick words together' },
+    { kind: 'block', type: 'text' }, { kind: 'block', type: 'text_join' }] },
+  { kind: 'category', name: 'Actions', colour: '290', contents: ['s_show', 's_walk', 's_act', 's_look', 's_hide', 's_wait', 's_sound', 's_voice'].map(t => ({ kind: 'block', type: t })) },
+  { kind: 'category', name: 'Choices', colour: '45', contents: ['s_choice', 's_goto', 's_end'].map(t => ({ kind: 'block', type: t })) },
+  { kind: 'category', name: 'Values', colour: '60', contents: [
+    { kind: 'label', text: 'Numbers to keep track of, like friendship or coins' },
+    { kind: 'block', type: 's_set', inputs: { V: SH.num(0) } }, { kind: 'block', type: 's_change', inputs: { V: SH.num(1) } }, { kind: 'block', type: 's_get' },
+    { kind: 'label', text: 'Things to carry, like a key' },
+    { kind: 'block', type: 's_add_item' }, { kind: 'block', type: 's_remove_item' }, { kind: 'block', type: 's_has_item' }] },
+  { kind: 'category', name: 'Rewards', colour: '50', contents: [{ kind: 'label', text: 'Finish Builder quests to unlock these' },
+    { kind: 'block', type: 's_sparkle' }, { kind: 'block', type: 's_weather' }, { kind: 'block', type: 's_zoom' }, { kind: 'block', type: 's_zoom_out' }, { kind: 'block', type: 's_dance' }] },
+  { kind: 'sep' },
+  { kind: 'category', name: 'Logic', colour: '210', contents: [
+    { kind: 'label', text: 'Decide' },
+    { kind: 'block', type: 'controls_if' }, { kind: 'block', type: 'controls_if', extraState: { hasElse: true } }, { kind: 'block', type: 'controls_if', extraState: { elseIfCount: 1, hasElse: true } },
+    { kind: 'label', text: 'Compare' },
+    { kind: 'block', type: 'logic_compare', fields: { OP: 'EQ' } }, { kind: 'block', type: 'logic_compare', fields: { OP: 'NEQ' } }, { kind: 'block', type: 'logic_compare', fields: { OP: 'LT' } }, { kind: 'block', type: 'logic_compare', fields: { OP: 'GT' } },
+    { kind: 'block', type: 'x_between', inputs: { LO: SH.num(1), HI: SH.num(10) } },
+    { kind: 'label', text: 'Combine' },
+    { kind: 'block', type: 'logic_operation', fields: { OP: 'AND' } }, { kind: 'block', type: 'logic_operation', fields: { OP: 'OR' } }, { kind: 'block', type: 'logic_negate' }, { kind: 'block', type: 'logic_boolean' },
+    { kind: 'label', text: 'Choose a value' },
+    { kind: 'block', type: 'x_either' },
+    { kind: 'label', text: 'Luck' },
+    { kind: 'block', type: 'x_chance' }] },
+  { kind: 'category', name: 'Math', colour: '230', contents: [{ kind: 'block', type: 'math_number' }, { kind: 'block', type: 'math_arithmetic' }, { kind: 'block', type: 'x_random' }] },
+  { kind: 'category', name: 'Loops', colour: '120', contents: [{ kind: 'block', type: 'controls_repeat_ext', inputs: { TIMES: SH.num(3) } }] }
+] };
+
+// ---------- Starter story in blocks ----------
+const BB = (type, fields, inputs) => ({ type, fields, inputs });
+const tv = t => ({ block: BB('text', { TEXT: t }) });
+function EXAMPLE_BLOCKS(){
+  const setup = chain([BB('s_name', { V: 'My Story' }), BB('s_character', { N: 'Fox', L: '🦊' })]);
+  const start = BB('s_scene', { N: 'start' }, { DO: { block: chain([
+    BB('s_bg', { V: 'forest' }), BB('s_show', { N: 'Fox', P: 'left' }),
+    BB('s_narrate', {}, { T: tv('Once upon a time, Fox found a mysterious map.') }),
+    BB('s_say', { N: 'Fox' }, { T: tv('Where does this map go?') }),
+    BB('s_choice', { T: 'Find out', N: 'next' })]) } });
+  const next = BB('s_scene', { N: 'next' }, { DO: { block: chain([
+    BB('s_bg', { V: 'castle' }), BB('s_show', { N: 'Fox', P: 'center' }), BB('s_act', { N: 'Fox', A: 'jump' }),
+    BB('s_say', { N: 'Fox' }, { T: tv('A castle! What should I do now?') }),
+    BB('s_end', { T: 'To be continued...' })]) } });
+  return { blocks: { languageVersion: 0, blocks: [Object.assign(setup, { x: 20, y: 20 }), Object.assign(start, { x: 20, y: 160 }), Object.assign(next, { x: 20, y: 520 })] } };
+}
+function STARTER_BLOCKS(){ return EXAMPLE_BLOCKS(); }
+
+// ---------- Story quests ----------
+function storyInfo(){
+  // Build every scene once (with fresh values) to see what the story has in it
+  const info = { scenes: {}, says: 0, narrates: 0, actions: new Set(), endings: new Set(), texts: [], voicesUsed: new Set() };
+  const keep = { values, items };
+  sceneOrder.forEach(n => {
+    values = {}; items = [];
+    let b; try { window.__loops = 100000; b = buildScene(n); } catch(e){ return; }
+    info.scenes[n] = b;
+    b.steps.forEach(s => {
+      if (s.type === 'say' || s.type === 'think') info.says++;
+      if (s.type === 'narrate') info.narrates++;
+      if (s.type === 'anim' || s.type === 'walk' || s.type === 'look') info.actions.add(s.type === 'anim' ? s.kind : s.type);
+      if (s.type === 'end') info.endings.add(s.text);
+      if (/say|think|narrate/.test(s.type)) info.texts.push(s.text);
+      if (s.rec) info.voicesUsed.add(String(s.rec).toLowerCase().trim());
+    });
+  });
+  values = keep.values; items = keep.items;
+  return info;
+}
+const QUESTS = [
+  { id: 'name', text: 'Give your story a title', hint: 'Change the "story title" block, or game.name.', check: () => !['My Story', 'My Story Title'].includes(String(game.name)) },
+  { id: 'characters', text: 'Make 2 characters of your own', hint: 'Use "make character" twice, with new names.', check: () => Object.entries(chars).filter(([n, c]) => !(n === 'Fox' && c.look === '🦊') && !(n === 'Hero' && c.look === '🙂')).length >= 2 },
+  { id: 'draw', text: 'Draw a character and use it', hint: 'Draw on the Draw tab, save it with a name, then use that name as a look.', check: () => Object.values(chars).some(c => pictureFor(c.look)) || /setLook\(/.test(sourceText()) && Object.keys(images).some(k => sourceText().toLowerCase().includes('"' + k + '"')) },
+  { id: 'scenes', text: 'Write 4 scenes', hint: 'Each scene is a page of your story.', check: () => sceneOrder.length >= 4 },
+  { id: 'choice', text: 'Give the reader a choice of 2 paths', hint: 'Put 2 choice blocks in one scene, going to 2 different scenes.', check: () => Object.values(storyInfo().scenes).some(b => new Set(b.choices.map(c => c.to)).size >= 2) },
+  { id: 'dialogue', text: 'Make your characters talk 4 times', hint: 'Use "says" or "thinks" blocks.', check: () => storyInfo().says >= 4 },
+  { id: 'actions', text: 'Use 3 different actions', hint: 'Try walks to, jumps, spins, grows, shakes...', check: () => storyInfo().actions.size >= 3 },
+  { id: 'voice', text: 'Record a voice and use it', hint: 'Record on the Voices tab, then use "with voice" or "play voice".', check: () => [...storyInfo().voicesUsed].some(v => VOICES.list[v]) || [...sourceText().matchAll(/playVoice\(\s*(["'`])(.*?)\1/g)].some(m => VOICES.list[m[2].toLowerCase().trim()]) },
+  { id: 'value', text: 'Keep track of a value or an item', hint: 'Use "set", "change" or "pick up" from Values.', check: () => /setValue\(|changeValue\(|addItem\(/.test(sourceText()) },
+  { id: 'ifcheck', text: 'Use "if" to change what happens', hint: 'Put a choice or words inside an "if", like: if has key.', check: () => /if\s*\([^)]*(getValue|hasItem)\(/.test(sourceText()) },
+  { id: 'endings', text: 'Write 2 different endings', hint: 'Use "the end" in 2 scenes, with different words.', check: () => storyInfo().endings.size >= 2 },
+  { id: 'beatmusic', text: 'Make your own music', hint: 'Change the squares on the Music tab, then run your code.', check: () => JSON.stringify(music.grid) !== JSON.stringify(STARTER) && music.grid.some(r => r.some(Boolean)) }
+];
+const REWARDS = [
+  { id: 'sparkle', at: 3, icon: '✨', name: 'Sparkle action', code: 'sparkle("Fox");  // magic sparkles around a character' },
+  { id: 'weather', at: 5, icon: '🌧️', name: 'Weather', code: 'weather("snow");  // rain, snow, stars, leaves, hearts or none' },
+  { id: 'zoom', at: 7, icon: '🎥', name: 'Camera zoom', code: 'zoom("Fox");  // zoom in close\nzoom();  // zoom back out' },
+  { id: 'master', at: 99, icon: '👑', name: 'Dance action + crown and fanfare', code: 'dance("Fox");\nplaySound("fanfare");' }
+];
+function showLocked(t){ toast(t); }
+function showRankBadge(){ if (!game) return; $('gameName').textContent = (unlocked('master') ? '👑 ' : '') + game.name; }
+function announceReward(r){ toast(`Reward unlocked: ${r.name}!`); sfx(r.id === 'master' ? 'fanfare' : 'coin'); }
+function celebrateQuest(q){ toast(`Builder quest done: ${q.text}!`); prizeTune(); }
+// Story Studio has no play-time lock: stories are slow on purpose
+function isPlayingActively(){ return false; }
+function paused_(){ return false; }
+
+// ---------- Writing checklist ----------
+const CHECKS = [
+  { id: 'beginning', text: 'Beginning: the first scene tells who and where', auto: i => { const s = i.scenes.start || i.scenes[sceneOrder[0]]; return !!s && s.steps.some(x => x.type === 'show') && s.steps.some(x => x.type === 'narrate'); } },
+  { id: 'problem', text: 'Middle: my character has a problem to solve' },
+  { id: 'choices', text: 'Choices: the reader picks what happens', auto: i => Object.values(i.scenes).some(b => new Set(b.choices.map(c => c.to)).size >= 2) },
+  { id: 'endings', text: 'Endings: every path has an ending', auto: i => i.endings.size >= 1 && Object.entries(i.scenes).every(([, b]) => b.choices.length || b.steps.some(x => x.type === 'goto' || x.type === 'end')) },
+  { id: 'dialogue', text: 'Dialogue: my characters talk to each other', auto: i => i.says >= 3 },
+  { id: 'describe', text: 'Describing words: I used words like dark, sparkly, enormous' },
+  { id: 'capitals', text: 'Every sentence starts with a capital and ends with . ! or ?', auto: i => i.texts.length > 0 && !badSentence(i) },
+  { id: 'readaloud', text: 'I read my story out loud to a partner' }
+];
+function badSentence(i){ return i.texts.map(t => String(t).trim()).find(t => t && !/^[“"'(¿¡]?[A-Z0-9{]/.test(t) || t && !/[.!?…]["”')]*$/.test(t)); }
+let checksDone = readJSON(KEYP0 + 'checklist', {});
+function renderChecklist(){
+  if (!$('ckList') || !game) return;
+  let info; try { info = storyInfo(); } catch(e){ return; }
+  let n = 0;
+  $('ckList').innerHTML = CHECKS.map(c => {
+    const on = c.auto ? !!c.auto(info) : !!checksDone[c.id]; if (on) n++;
+    const extra = c.id === 'capitals' && !on && info.texts.length ? `<small>Check: "${esc(String(badSentence(info) || '').slice(0, 60))}"</small>` : c.auto ? '<small>Checks itself when you run your code</small>' : '<small>Tap when it\'s true</small>';
+    return `<li class="${on ? 'done' : ''}${c.auto ? '' : ' tap'}" ${c.auto ? '' : `data-ck="${c.id}" role="checkbox" aria-checked="${on}" tabindex="0"`}><span class="qmark" aria-hidden="true">${on ? '✓' : ''}</span><span>${esc(c.text)}${extra}</span></li>`;
+  }).join('');
+  $('ckCount').textContent = `${n} of ${CHECKS.length}`;
+}
+function toggleCheck(el){ const id = el.dataset.ck; if (!id) return; checksDone[id] = !checksDone[id]; store.set(KEYP0 + 'checklist', JSON.stringify(checksDone)); renderChecklist(); }
+$('ckList').addEventListener('click', e => { const li = e.target.closest('[data-ck]'); if (li) toggleCheck(li); });
+$('ckList').addEventListener('keydown', e => { const li = e.target.closest('[data-ck]'); if (li && (e.key === ' ' || e.key === 'Enter')){ e.preventDefault(); toggleCheck(li); } });
+
+// ---------- Start blank ----------
+const BLANK_CODE = `// ===== MY STORY =====
+game.name = "My Story Title";
+
+character("Hero", "🙂");
+
+scene("start", function() {
+  background("forest");
+  show("Hero", "center");
+  narrate("Once upon a time...");
+});
+`;
+function BLANK_BLOCKS(){
+  const setup = chain([BB('s_name', { V: 'My Story Title' }), BB('s_character', { N: 'Hero', L: '🙂' })]);
+  const start = BB('s_scene', { N: 'start' }, { DO: { block: chain([BB('s_bg', { V: 'forest' }), BB('s_show', { N: 'Hero', P: 'center' }), BB('s_narrate', {}, { T: tv('Once upon a time...') })]) } });
+  return { blocks: { languageVersion: 0, blocks: [Object.assign(setup, { x: 20, y: 20 }), Object.assign(start, { x: 20, y: 160 })] } };
+}
+$('blank').onclick = () => twice($('blank'), 'Start blank', () => {
+  if (BK.mode === 'blocks'){
+    store.set(KEYP + 'blocks', JSON.stringify(BLANK_BLOCKS()));
+    if (BK.ws){ BK.ws.clear(); Blockly.serialization.workspaces.load(BLANK_BLOCKS(), BK.ws); }
+  } else $('code').value = BLANK_CODE;
+  runCode();
+  $('ok').textContent = 'A blank story! Start writing your first scene.';
+});
+
+// ---------- Draw tab: paint your own characters and backgrounds ----------
+{
+  const can = $('dCan'), g = can.getContext('2d', { willReadFrequently: true });
+  const D = { color: '#13213a', size: 10, tool: 'pen', undo: [], down: false, last: null };
+  const DCOLORS = ['#13213a', '#ffffff', '#ff3b30', '#ff9500', '#ffd23f', '#34c759', '#2ec4b6', '#5ec8ff', '#2f6bff', '#8f6bff', '#ff4f8b', '#8b5a2b', '#ffc9a3', '#7a8196'];
+  $('dColors').innerHTML = DCOLORS.map(c => `<button class="sw" style="background:${c}" data-c="${c}" aria-label="color ${c}" aria-pressed="${c === D.color}"></button>`).join('') +
+    '<label class="pickwrap" aria-label="Any color"><input type="color" id="dAny" value="#ff4f8b"></label>';
+  const setColor = c => { D.color = c; if (D.tool === 'eraser') setTool('pen'); document.querySelectorAll('#dColors .sw').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c)); };
+  $('dColors').addEventListener('click', e => { const b = e.target.closest('.sw'); if (b) setColor(b.dataset.c); });
+  $('dAny').addEventListener('input', () => setColor($('dAny').value));
+  const setTool = t => { D.tool = t; document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t)); };
+  document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+  $('dSize').oninput = () => { D.size = +$('dSize').value; };
+  const pushUndo = () => { D.undo.push(g.getImageData(0, 0, can.width, can.height)); if (D.undo.length > 25) D.undo.shift(); };
+  const pt = e => { const r = can.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * can.width, y: (e.clientY - r.top) / r.height * can.height }; };
+  function line(a, b){
+    g.globalCompositeOperation = D.tool === 'eraser' ? 'destination-out' : 'source-over';
+    g.strokeStyle = D.color; g.lineWidth = D.size; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x + .01, b.y); g.stroke();
+    g.globalCompositeOperation = 'source-over';
+  }
+  function fillAt(p){
+    const W = can.width, H = can.height, id = g.getImageData(0, 0, W, H), d = id.data;
+    const x0 = Math.floor(p.x), y0 = Math.floor(p.y); if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) return;
+    const s = (y0 * W + x0) * 4, r0 = d[s], g0 = d[s + 1], b0 = d[s + 2], a0 = d[s + 3];
+    const hex = D.color.replace('#', ''), nr = parseInt(hex.slice(0, 2), 16), ng = parseInt(hex.slice(2, 4), 16), nb = parseInt(hex.slice(4, 6), 16);
+    if (r0 === nr && g0 === ng && b0 === nb && a0 === 255) return;
+    const same = i => Math.abs(d[i] - r0) + Math.abs(d[i + 1] - g0) + Math.abs(d[i + 2] - b0) + Math.abs(d[i + 3] - a0) < 60;
+    const seen = new Uint8Array(W * H), stack = [y0 * W + x0];
+    while (stack.length){
+      const p2 = stack.pop(); if (seen[p2]) continue; seen[p2] = 1; const i = p2 * 4; if (!same(i)) continue;
+      d[i] = nr; d[i + 1] = ng; d[i + 2] = nb; d[i + 3] = 255;
+      const x = p2 % W;
+      if (x > 0) stack.push(p2 - 1); if (x < W - 1) stack.push(p2 + 1); if (p2 >= W) stack.push(p2 - W); if (p2 < W * (H - 1)) stack.push(p2 + W);
+    }
+    g.putImageData(id, 0, 0);
+  }
+  can.addEventListener('pointerdown', e => {
+    e.preventDefault(); can.setPointerCapture(e.pointerId); pushUndo(); const p = pt(e);
+    if (D.tool === 'fill'){ fillAt(p); return; }
+    D.down = true; D.last = p; line(p, p);
+  });
+  can.addEventListener('pointermove', e => { if (!D.down) return; const p = pt(e); line(D.last, p); D.last = p; });
+  ['pointerup', 'pointercancel'].forEach(ev => can.addEventListener(ev, () => { D.down = false; }));
+  $('dUndo').onclick = () => { if (D.undo.length) g.putImageData(D.undo.pop(), 0, 0); };
+  $('dClear').onclick = () => twice($('dClear'), 'Clear', () => { pushUndo(); g.clearRect(0, 0, can.width, can.height); $('dName').value = ''; });
+  function dMsg(ok, err){ $('dOk').textContent = ok || ''; $('dErr').textContent = err || ''; $('dErr').classList.toggle('show', !!err); }
+  function trimmedDrawing(){
+    const W = can.width, H = can.height, d = g.getImageData(0, 0, W, H).data;
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 10){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return null;
+    const pad = 4; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad); y1 = Math.min(H - 1, y1 + pad);
+    const c = document.createElement('canvas'), k = Math.min(1, 300 / Math.max(x1 - x0 + 1, y1 - y0 + 1));
+    c.width = Math.round((x1 - x0 + 1) * k); c.height = Math.round((y1 - y0 + 1) * k);
+    c.getContext('2d').drawImage(can, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, 0, c.width, c.height);
+    return c.toDataURL('image/png');
+  }
+  $('dSave').onclick = () => {
+    const name = $('dName').value.trim().toLowerCase();
+    if (!name) return dMsg('', 'Give your drawing a name first.');
+    if (!/^[a-z0-9 _-]{2,20}$/.test(name)) return dMsg('', 'Use 2 to 20 letters, numbers and spaces.');
+    const url = trimmedDrawing(); if (!url) return dMsg('', 'Draw something first!');
+    const updating = !!images[name]; images[name] = url;
+    if (!store.set(KEYP0 + 'images', JSON.stringify(images))){ delete images[name]; return dMsg('', 'The storage is full. Delete an old picture or drawing first.'); }
+    renderPics(); renderDrawings();
+    dMsg(updating ? `Updated "${name}". Tap "Run my code" to see it.` : `Saved "${name}"! Use it as a look: character("Hero", "${name}");`);
+  };
+  window.renderDrawings = () => {
+    const keys = Object.keys(images);
+    $('dList').innerHTML = keys.length ? keys.map(k => `<button class="dthumb" data-open="${esc(k)}" aria-label="Open ${esc(k)} to edit"><img src="${images[k]}" alt=""><span>${esc(k)}</span></button>`).join('') : '<p class="empty">Nothing saved yet.</p>';
+  };
+  $('dList').addEventListener('click', e => {
+    const b = e.target.closest('[data-open]'); if (!b) return; const k = b.dataset.open;
+    const img = new Image(); img.onload = () => {
+      pushUndo(); g.clearRect(0, 0, can.width, can.height);
+      const k2 = Math.min(can.width * .9 / img.width, can.height * .9 / img.height, 3);
+      const w = img.width * k2, h = img.height * k2; g.drawImage(img, (can.width - w) / 2, (can.height - h) / 2, w, h);
+      $('dName').value = k; dMsg(`Editing "${k}". Save with the same name to update it.`);
+      can.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }; img.src = images[k];
+  });
+  window.__openPainter = () => renderDrawings();
+  renderDrawings();
+}
+
+// ---------- Voices tab: record lines with the iPad microphone ----------
+{
+  const R = { rec: null, chunks: [], blob: null, stream: null, timer: 0, secs: 0 };
+  const MAX = 20;
+  function vMsg(ok, err){ $('vOk').textContent = ok || ''; $('vErr').textContent = err || ''; $('vErr').classList.toggle('show', !!err); }
+  const stopStream = () => { if (R.stream) R.stream.getTracks().forEach(t => t.stop()); R.stream = null; };
+  function setRecUI(on){ $('vRec').textContent = on ? '⏹ Stop' : '🎙️ Record'; $('vRec').classList.toggle('recording', on); $('vRec').setAttribute('aria-pressed', on); }
+  async function startRec(){
+    vMsg();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) return vMsg('', "This browser can't record. Try Safari on the iPad.");
+    try { R.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch(e){ return vMsg('', 'The microphone is blocked. Tap "Allow" when the iPad asks, or ask your teacher.'); }
+    R.chunks = []; R.blob = null; $('vTake').hidden = true;
+    try { R.rec = new MediaRecorder(R.stream); } catch(e){ stopStream(); return vMsg('', "Recording didn't start. Try again."); }
+    R.rec.ondataavailable = e => { if (e.data && e.data.size) R.chunks.push(e.data); };
+    R.rec.onstop = () => {
+      stopStream(); clearInterval(R.timer); setRecUI(false);
+      R.blob = new Blob(R.chunks, { type: R.rec.mimeType || 'audio/mp4' });
+      $('vTakeAudio').src = URL.createObjectURL(R.blob); $('vTake').hidden = false; $('vTime').textContent = '';
+      vMsg('Listen to it. Like it? Give it a name and save it.');
+    };
+    R.rec.start(); R.secs = 0; setRecUI(true); $('vTime').textContent = `0 of ${MAX} seconds`;
+    R.timer = setInterval(() => { R.secs++; $('vTime').textContent = `${R.secs} of ${MAX} seconds`; if (R.secs >= MAX) stopRec(); }, 1000);
+  }
+  function stopRec(){ try { if (R.rec && R.rec.state !== 'inactive') R.rec.stop(); } catch(e){} }
+  $('vRec').onclick = () => (R.rec && R.rec.state === 'recording') ? stopRec() : startRec();
+  $('vRetry').onclick = () => { $('vTake').hidden = true; R.blob = null; vMsg(); };
+  $('vSave').onclick = async () => {
+    const name = $('vName').value.trim().toLowerCase();
+    if (!R.blob) return vMsg('', 'Record something first.');
+    if (!/^[a-z0-9 _-]{2,24}$/.test(name)) return vMsg('', 'Give it a name with 2 to 24 letters, numbers and spaces, like: fox hello');
+    const ok = await voicePut(name, R.blob);
+    if (!ok) return vMsg('', "It didn't save. The iPad might be full.");
+    $('vTake').hidden = true; R.blob = null; $('vName').value = '';
+    await loadVoices(); queueQuestCheck();
+    vMsg(`Saved "${name}"! Use it: say("Fox", "Hi!", "${name}");`);
+  };
+  window.renderVoices = () => {
+    const keys = Object.keys(VOICES.list).sort();
+    $('vList').innerHTML = keys.length ? keys.map(k => `<div class="vrow"><b>🎙️ ${esc(k)}</b><button class="btn small" data-play="${esc(k)}">▶ Play</button><button class="btn small" data-del="${esc(k)}">Delete</button></div>`).join('') : '<p class="empty">No recordings yet.</p>';
+  };
+  $('vList').addEventListener('click', e => {
+    const p = e.target.dataset && e.target.dataset.play; if (p){ playClip(p); return; }
+    const d = e.target.dataset && e.target.dataset.del; if (!d) return;
+    twice(e.target, 'Delete', async () => { await voiceDel(d); await loadVoices(); });
+  });
+  loadVoices();
+}
+// voices go into the downloaded story file as text, and come back when it's opened
+function blobToData(b){ return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(b); }); }
+async function voicesAsData(){ const out = {}; for (const [k, b] of Object.entries(VOICES.list)){ const d = await blobToData(b); if (d) out[k] = d; } return out; }
+async function restoreVoices(v){
+  if (!v || typeof v !== 'object') return;
+  for (const [k, d] of Object.entries(v)){ try { const b = await (await fetch(d)).blob(); await voicePut(String(k).toLowerCase(), b); } catch(e){} }
+  await loadVoices();
+}
+
+// ---------- Builder quests + builder break ----------
+// Small build missions that check themselves off when the code runs, plus a gentle
+// "time to build" banner after a few minutes of only playing.
+let questDone = readJSON(KEYP + 'quests', {});
+let playSeconds = +(store.get(KEYP + 'playsec') || 0), lastSourceKey = store.get(KEYP + 'srckey') || '';
+const BREAK_AFTER = 300;
+function sourceText(){ return BK.mode === 'blocks' ? (store.get(KEYP + 'gen') || '') : $('code').value; }
+function saidSomethingNew(known){
+  const re = /say\((["'`])((?:\\.|(?!\1).)*)\1/g; let m;
+  const src = sourceText();
+  while ((m = re.exec(src))){ const t = m[2].replace(/\\(.)/g, '$1').trim(); if (t && !known.some(k => t.startsWith(k))) return true; }
+  return false;
+}
+function picturesUsed(looks){ const ks = Object.keys(images); return looks.some(l => ks.includes(String(l ?? '').trim().toLowerCase())); }
+function nextQuest(){ return QUESTS.find(q => !questDone[q.id]); }
+
+// ---------- Quest rewards: finishing quests unlocks new things to use in code ----------
+const RANKS = [[0, 'Rookie builder'], [3, 'Builder'], [5, 'Pro builder'], [7, 'Expert builder'], [99, 'Master builder']];
+function questCount(){ return QUESTS.filter(q => questDone[q.id]).length; }
+function unlocked(id){ const r = REWARDS.find(x => x.id === id); return !!r && questCount() >= Math.min(r.at, QUESTS.length); }
+function rankName(){ const n = questCount(); if (n >= QUESTS.length) return 'Master builder'; let name = RANKS[0][1]; RANKS.forEach(([at, nm]) => { if (n >= at) name = nm; }); return name; }
+const lockedSaid = {};
+// Powers from rewards only work once unlocked; otherwise they explain how to unlock them
+function powerOk(id){ if (unlocked(id)) return true; lockedNote(id); return false; }
+function lockedNote(id){
+  const r = REWARDS.find(x => x.id === id); if (!r || lockedSaid[id]) return;
+  lockedSaid[id] = true;
+  const need = Math.min(r.at, QUESTS.length);
+  showLocked(`🔒 ${r.name} unlocks after ${need} Builder quests. You have ${questCount()}.`);
+}
+function renderRewards(){
+  const n = questCount();
+  $('rwList').innerHTML = REWARDS.map(r => { const at = Math.min(r.at, QUESTS.length), on = n >= at;
+    return `<div class="rw ${on ? '' : 'locked'}"><span class="rwi">${on ? r.icon : '🔒'}</span><span>${esc(r.name)} <small>${on ? 'Unlocked! Use: <code>' + esc(r.code).replace(/\n/g, '<br>') + '</code>' : `Finish ${at} quests to unlock`}</small></span></div>`; }).join('');
+  $('rankName').textContent = rankName();
+}
+function renderQuests(){
+  const done = QUESTS.filter(q => questDone[q.id]).length;
+  $('qCount').textContent = `${done} of ${QUESTS.length}`;
+  $('qBar').style.width = (done / QUESTS.length * 100) + '%';
+  renderRewards();
+  if (typeof showRankBadge === 'function') showRankBadge();
+  $('qList').innerHTML = QUESTS.map(q => `<li class="${questDone[q.id] ? 'done' : ''}"><span class="qmark" aria-hidden="true">${questDone[q.id] ? '✓' : ''}</span><span>${esc(q.text)}${questDone[q.id] ? '' : `<small>${esc(q.hint)}</small>`}</span></li>`).join('');
+}
+function markQuest(id){
+  if (questDone[id]) return;
+  const q = QUESTS.find(x => x.id === id); if (!q) return;
+  const before = REWARDS.filter(r => unlocked(r.id)).map(r => r.id);
+  questDone[id] = true; store.set(KEYP + 'quests', JSON.stringify(questDone));
+  renderQuests(); celebrateQuest(q);
+  const fresh = REWARDS.find(r => unlocked(r.id) && !before.includes(r.id));
+  if (fresh) setTimeout(() => announceReward(fresh), 2800);
+}
+let questTimer = 0;
+function queueQuestCheck(){
+  clearTimeout(questTimer);
+  questTimer = setTimeout(() => {
+    QUESTS.forEach(q => { try { if (!questDone[q.id] && q.check && q.check()) markQuest(q.id); } catch(e){} });
+    const key = String(sourceText().length) + ':' + sourceText().slice(-400);
+    if (key !== lastSourceKey){ lastSourceKey = key; store.set(KEYP + 'srckey', key); playSeconds = 0; breakSnooze = 0; store.set(KEYP + 'playsec', 0); hideBreak(); }
+    if (playLocked() && !readJSON(KEYP + 'locksrc', []).includes(normSrc(sourceText()))){ setLock(false); playSeconds = 0; store.set(KEYP + 'playsec', 0); }
+  }, 50);
+}
+function hideBreak(){ $('builderBreak').hidden = true; }
+function showBreak(){
+  const q = nextQuest();
+  const left = Math.max(1, Math.ceil((PLAY_LIMIT - playSeconds) / 60));
+  $('bbText').textContent = (q ? `Next quest: ${q.text}. ` : 'Try changing something new in your game! ') + `Play locks in ${left} minute${left > 1 ? 's' : ''} unless you change your game.`;
+  $('builderBreak').hidden = false;
+}
+$('bbGo').onclick = () => { hideBreak(); $('tab-build').click(); };
+let breakSnooze = 0;
+$('bbLater').onclick = () => { hideBreak(); breakSnooze = playSeconds + 120; };
+$('qResetBtn').onclick = () => twice($('qResetBtn'), 'Reset quests', () => { questDone = {}; store.set(KEYP + 'quests', '{}'); renderQuests(); });
+setInterval(() => {
+  if ($('play').hidden || paused_() || !isPlayingActively()) return;
+  playSeconds++;
+  if (playSeconds % 10 === 0) store.set(KEYP + 'playsec', playSeconds);
+  if (playSeconds >= PLAY_LIMIT && !playLocked()) forceBuild();
+  else if (!$('builderBreak').hidden && playSeconds % 30 === 0) showBreak();
+  else if (playSeconds >= BREAK_AFTER && playSeconds >= breakSnooze && $('builderBreak').hidden && !playLocked()) showBreak();
+}, 1000);
+// ---------- Play time limit: after 10 minutes of playing without building, Play locks ----------
+// It unlocks when the game's code changes and runs. The lock is saved, so reloading the page doesn't skip it.
+const PLAY_LIMIT = 600;
+// Comments and spaces don't count as a change, and switching between Blocks and Code doesn't either
+const normSrc = t => String(t || '').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, '');
+function playLocked(){ return store.get(KEYP + 'playlock') === '1'; }
+function setLock(on){
+  store.set(KEYP + 'playlock', on ? '1' : '0');
+  $('playLock').hidden = !on;
+  $('tab-play').textContent = on ? '🔒 Play' : 'Play';
+  if (on){ const q = nextQuest(); $('lockHint').textContent = q ? `Idea: ${q.text}.` : ''; }
+}
+function forceBuild(){
+  if (typeof setBig === 'function') setBig(false);
+  store.set(KEYP + 'locksrc', JSON.stringify([normSrc(store.get(KEYP + 'gen')), normSrc($('code').value), normSrc(sourceText())]));
+  setLock(true); hideBreak(); show('build');
+  setTimeout(() => $('playLock').scrollIntoView({ block: 'center', behavior: 'smooth' }), 50);
+}
+const showUnlocked = show;
+show = function(view){
+  if (view === 'play' && playLocked()){
+    showUnlocked('build');
+    const b = $('playLock'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
+    b.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return;
+  }
+  showUnlocked(view);
+};
+setLock(playLocked()); if (playLocked()) show('build');
+renderQuests();
+
+$('code').value = store.get('sgs-code') || EXAMPLE_CODE;
+setMode(BK.mode);
+runCode();
+if (BK.mode === 'blocks') ensureBlockly().then(ok => { if (ok) runCode(); });
+// ---------- Color picker that writes the code for you ----------
+{
+  const SW = [['red','#ff3b30'],['orange','#ff9500'],['gold','#ffd23f'],['green','#34c759'],['teal','#2ec4b6'],['sky blue','#5ec8ff'],
+              ['blue','#2f6bff'],['purple','#8f6bff'],['pink','#ff4f8b'],['brown','#8b5a2b'],['white','#ffffff'],['black','#13213a']];
+  let picked = '#ff4f8b';
+  const showPick = (hex, btn) => {
+    picked = hex.toLowerCase(); $('colorPick').value = picked; $('colorCode').textContent = `"${picked}"`;
+    document.querySelectorAll('#swatches .sw').forEach(b => b.setAttribute('aria-pressed', b === btn));
+  };
+  $('swatches').innerHTML = SW.map(([n, h]) => `<button class="sw" style="background:${h}" data-hex="${h}" aria-label="${n}" title="${n}"></button>`).join('');
+  $('swatches').addEventListener('click', e => { const b = e.target.closest('.sw'); if (b) showPick(b.dataset.hex, b); });
+  $('colorPick').addEventListener('input', () => showPick($('colorPick').value, null));
+  $('putColor').onclick = () => {
+    const t = $('code'), v = t.value, pos = t.selectionStart ?? 0;
+    const ls = v.lastIndexOf('\n', pos - 1) + 1, le = v.indexOf('\n', pos) === -1 ? v.length : v.indexOf('\n', pos);
+    const line = v.slice(ls, le), m = /("|')(#[0-9a-fA-F]{3,8}|[a-zA-Z ]+)\1/.exec(line);
+    if (m && /color|background|character|setLook/i.test(line)){
+      const start = ls + m.index + 1, end = start + m[2].length;
+      t.setRangeText(picked, start, end, 'select');
+      $('colorOk').textContent = 'Done! Tap "Run my code" to see it.';
+    } else {
+      t.setRangeText(`"${picked}"`, pos, t.selectionEnd ?? pos, 'end');
+      $('colorOk').textContent = 'Added at your cursor. Tap "Run my code" to see it.';
+    }
+    store.set('sgs-code', t.value);
+    t.focus({ preventScroll: true });
+  };
+}
+
+// ---------- Expand the editor to full screen ----------
+function setExpanded(on){
+  $('editorCard').classList.toggle('expanded', on); document.body.classList.toggle('noscroll', on);
+  $('expandBtn').setAttribute('aria-pressed', on); $('expandBtn').textContent = on ? 'Close' : 'Expand';
+  setTimeout(() => {
+    if (BK.ws && !$('blocksArea').hidden){
+      Blockly.svgResize(BK.ws);
+    }
+  }, 60);
+}
+
+
+// ---------- Moving around big block programs (iPad friendly) ----------
+{
+  const ws = () => BK.ws;
+  const scrollBy = (dx, dy) => { const w = ws(); if (!w) return; const m = w.getMetrics(); w.scroll(w.scrollX + dx * m.viewWidth * .45, w.scrollY + dy * m.viewHeight * .45); };
+  document.querySelectorAll('.bnav [data-scroll]').forEach(b => {
+    const [dx, dy] = b.dataset.scroll.split(',').map(Number);
+    let t = null;
+    const stop = () => { clearInterval(t); t = null; };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); scrollBy(dx, dy); stop(); t = setInterval(() => scrollBy(dx * .4, dy * .4), 140); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+  });
+  $('bnFit').onclick = () => { const w = ws(); if (!w) return; w.zoomToFit(); if (w.scale < .45){ w.setScale(.45); } fillJump(); };
+  $('bnTidy').onclick = () => { const w = ws(); if (!w) return; w.cleanUp(); w.scrollCenter(); fillJump(); };
+  const label = b => { let s = ''; try { s = b.toString(); } catch(_){ s = b.type; } s = s.replace(/\s+/g, ' ').trim(); return s.length > 40 ? s.slice(0, 38) + '…' : s; };
+  function fillJump(){
+    const w = ws(); const sel = $('bnGo'); if (!w || !sel) return;
+    const tops = w.getTopBlocks(true);
+    sel.innerHTML = '<option value="">Pick…</option>' + tops.map(b => `<option value="${b.id}">${esc(label(b))}</option>`).join('');
+  }
+  $('bnGo').addEventListener('focus', fillJump);
+  $('bnGo').addEventListener('pointerdown', fillJump);
+  $('bnGo').onchange = () => { const w = ws(); const id = $('bnGo').value; if (!w || !id) return; const b = w.getBlockById(id); if (b){ w.centerOnBlock(id); b.select && b.select(); } $('bnGo').value = ''; };
+  window.__fillJump = fillJump;
+}
+
+// ---------- Undo and redo buttons for the editor ----------
+{
+  const t = $('code'), H = { past: [], future: [], last: t.value, timer: 0 };
+  const snap = () => { if (t.value !== H.last){ H.past.push(H.last); if (H.past.length > 100) H.past.shift(); H.future = []; H.last = t.value; } };
+  t.addEventListener('input', () => { clearTimeout(H.timer); H.timer = setTimeout(snap, 400); });
+  // also notice changes made by buttons (Start over, Start blank, the painter, opening a file)
+  setInterval(() => { if (document.activeElement !== t) snap(); }, 800);
+  const setCode = v => { t.value = v; H.last = v; t.dispatchEvent(new Event('input', { bubbles: true })); };
+  const step = redo => {
+    if (BK.mode === 'blocks'){ if (BK.ws) BK.ws.undo(redo); return; }
+    clearTimeout(H.timer); snap();
+    const from = redo ? H.future : H.past, to = redo ? H.past : H.future;
+    if (!from.length) return;
+    to.push(t.value); setCode(from.pop());
+  };
+  $('undoEd').onclick = () => step(false);
+  $('redoEd').onclick = () => step(true);
+}
+$('expandBtn').onclick = () => setExpanded(!$('editorCard').classList.contains('expanded'));
+$('run').addEventListener('click', () => setExpanded(false));
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('editorCard').classList.contains('expanded')) setExpanded(false); });
+['play', 'draw', 'voices', 'music'].forEach(v => $('tab-' + v).addEventListener('click', () => setExpanded(false)));
+
+// ---------- "Run my code" reminder when going back to Play with unrun changes ----------
+var lastRunSrc; // declared with var so the first automatic run (earlier in this file) can set it
+function sourceNow(){
+  if (BK.mode === 'blocks') return BK.defined ? blocksToCode() : lastRunSrc;
+  return $('code').value.replace(/[\u201C\u201D\u201E\u2033]/g, '"').replace(/[\u2018\u2019\u201A\u2032]/g, "'");
+}
+function checkUnrun(){ if (lastRunSrc != null && sourceNow() !== lastRunSrc) $('runPrompt').hidden = false; }
+$('tab-play').addEventListener('click', () => setTimeout(checkUnrun, 0));
+$('rpRun').onclick = () => { $('runPrompt').hidden = true; runCode(); };
+$('rpLater').onclick = () => { $('runPrompt').hidden = true; };
+
+}
+</script>
+<script>
+// Game Studio is only open during class: Wednesdays 8:50-9:50 AM and Thursdays 2:00-3:00 PM, California time.
+// Inside those times it asks "Are you using this at an appropriate time?" once per visit (per browser tab session).
+(() => {
+  const OPEN = [{ day: 'Wed', from: 8 * 60 + 50, to: 9 * 60 + 50 }, { day: 'Thu', from: 14 * 60 + 15, to: 15 * 60 + 15 }];
+  // One-time extra class times (date in California time, YYYY-MM-DD)
+  const EXTRA = [{ date: '2026-12-11', from: 10 * 60 + 15, to: 12 * 60 + 30 }];
+  const HOURS = 'Open Wednesdays 8:50–9:50 AM and Thursdays 2:15–3:15 PM.';
+  // Teacher override: stored only as a fingerprint, so it can't be read from the page code. Lasts until the tab is closed.
+  const TEACHER = 'fad7cc14ab0d133191c048eef409276774d0caf240af65d1a9015235cdc34eca';
+  const teacherOn = () => { try { return sessionStorage.getItem('gs-teacher') === '1'; } catch(e){ return false; } };
+  const isOpen = () => {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map(p => [p.type, p.value]));
+    const mins = (+parts.hour % 24) * 60 + +parts.minute;
+    const date = `${parts.year}-${parts.month}-${parts.day}`;
+    return OPEN.some(w => w.day === parts.weekday && mins >= w.from && mins < w.to) || EXTRA.some(w => w.date === date && mins >= w.from && mins < w.to);
+  };
+  const showClosed = () => {
+    if (teacherOn() || document.getElementById('closedGate')) return;
+    const old = document.getElementById('timeGate'); if (old) old.remove();
+    const g = document.createElement('div');
+    g.id = 'closedGate'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-labelledby', 'cgTitle');
+    g.style.cssText = "position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(19,33,58,.96);font-family:'Baloo 2',ui-rounded,system-ui,sans-serif";
+    g.innerHTML = '<div style="width:min(460px,100%);background:#fffdf4;color:#13213a;border:4px solid #0c0826;border-radius:24px;box-shadow:0 8px 0 #0c0826;padding:26px 24px 24px;text-align:center">' +
+      '<div style="font-size:44px;line-height:1">🔒</div><h2 id="cgTitle" style="margin:8px 0 6px;font-size:28px;line-height:1.1">Game Studio is closed right now</h2>' +
+      '<p style="margin:0;font-size:17px;color:#4d5a75">' + HOURS + ' Your work is saved for next time.</p>' +
+      '<details style="margin-top:16px;font-size:14px;color:#4d5a75"><summary style="cursor:pointer">Teacher</summary>' +
+      '<form id="cgForm" style="margin-top:8px;display:flex;gap:8px;justify-content:center"><input id="cgPass" type="password" autocomplete="off" aria-label="Teacher password" placeholder="Teacher password" style="min-height:44px;border:3px solid #13213a;border-radius:12px;padding:0 10px;font:700 16px inherit;width:60%">' +
+      '<button style="min-height:44px;padding:0 14px;border:3px solid #13213a;border-radius:12px;background:#2ec4b6;font:800 16px inherit;cursor:pointer">Unlock</button></form><p id="cgMsg" style="margin:6px 0 0;min-height:20px;font-weight:700;color:#b8325f"></p></details></div>';
+    document.body.appendChild(g);
+    document.documentElement.style.overflow = 'hidden';
+    g.querySelector('#cgForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const typed = g.querySelector('#cgPass').value.toLowerCase().replace(/\s+/g, '');
+      let f = '';
+      try { const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gs-teacher:' + typed)); f = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join(''); } catch(_){}
+      if (f === TEACHER){ try { sessionStorage.setItem('gs-teacher', '1'); sessionStorage.setItem('gs-time-ok', '1'); } catch(_){} g.remove(); document.documentElement.style.overflow = ''; const tg = document.getElementById('timeGate'); if (tg) tg.remove(); }
+      else { g.querySelector('#cgMsg').textContent = "That's not the teacher password."; g.querySelector('#cgPass').select(); }
+    });
+    try { sessionStorage.removeItem('gs-time-ok'); } catch(e){}
+  };
+  // check again every 20 seconds, so the studio closes when class time ends
+  setInterval(() => { if (!isOpen() && !teacherOn()) showClosed(); }, 20000);
+  if (!isOpen() && !teacherOn()){ showClosed(); return; }
+
+  const gate = document.getElementById('timeGate'); if (!gate) return;
+  let ok = false; try { ok = sessionStorage.getItem('gs-time-ok') === '1'; } catch(e){}
+  if (ok){ gate.remove(); return; }
+  document.documentElement.style.overflow = 'hidden';
+  const input = document.getElementById('tgInput'), msg = document.getElementById('tgMsg');
+  setTimeout(() => input.focus(), 50);
+  const YES = /^(y+e*s+|y+a+s+|y+e+a+h*|y+a+h*|y+e+p+|y+u+p+|y|ye|sure|ok|okay|k|kk|of course|ofc|absolutely|definitely|totally|correct|right|affirmative|true|yes please|uh huh|uhhuh|mhm|si|oui|ja|hai|i am|im|it is|yes i am|yes it is|yeah i am|yep i am|of course i am)$/;
+  const NO = /\b(no+|nope|nah|not|nay|never)\b/;
+  document.getElementById('tgForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const a = input.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (NO.test(a)){ msg.style.color = '#b8325f'; msg.textContent = "OK! Come back when it's a good time 👋"; input.value = ''; return; }
+    if (YES.test(a) || /^(yes|yeah|yep|yup|sure|of course|absolutely) /.test(a)){
+      try { sessionStorage.setItem('gs-time-ok', '1'); } catch(e){}
+      document.documentElement.style.overflow = ''; gate.remove(); return;
+    }
+    msg.style.color = '#13213a'; msg.textContent = a ? 'Type yes to keep going.' : 'Type your answer first.';
+    input.select();
+  });
+})();
+</script>
+</body>
+</html>
