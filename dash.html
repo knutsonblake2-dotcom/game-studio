@@ -1918,14 +1918,17 @@ $('rpLater').onclick = () => { $('runPrompt').hidden = true; };
 // Inside those times it asks "Are you using this at an appropriate time?" once per visit (per browser tab session).
 (() => {
   const OPEN = [{ day: 'Wed', from: 8 * 60 + 50, to: 9 * 60 + 50 }, { day: 'Thu', from: 14 * 60 + 15, to: 15 * 60 + 15 }];
+  // One-time extra class times (date in California time, YYYY-MM-DD)
+  const EXTRA = [{ date: '2026-12-11', from: 10 * 60 + 15, to: 12 * 60 + 30 }];
   const HOURS = 'Open Wednesdays 8:50–9:50 AM and Thursdays 2:15–3:15 PM.';
   // Teacher override: stored only as a fingerprint, so it can't be read from the page code. Lasts until the tab is closed.
   const TEACHER = 'fad7cc14ab0d133191c048eef409276774d0caf240af65d1a9015235cdc34eca';
   const teacherOn = () => { try { return sessionStorage.getItem('gs-teacher') === '1'; } catch(e){ return false; } };
   const isOpen = () => {
-    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map(p => [p.type, p.value]));
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()).map(p => [p.type, p.value]));
     const mins = (+parts.hour % 24) * 60 + +parts.minute;
-    return OPEN.some(w => w.day === parts.weekday && mins >= w.from && mins < w.to);
+    const date = `${parts.year}-${parts.month}-${parts.day}`;
+    return OPEN.some(w => w.day === parts.weekday && mins >= w.from && mins < w.to) || EXTRA.some(w => w.date === date && mins >= w.from && mins < w.to);
   };
   const showClosed = () => {
     if (teacherOn() || document.getElementById('closedGate')) return;
